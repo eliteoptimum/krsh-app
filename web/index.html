@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KRSH · Rage Room</title>
+  <meta name="description" content="KRSH Rage Room: rompe platos, vasos, teclados y más. Saca el estrés de forma segura. Checa disponibilidad y reserva en línea.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Si la página va en inglés, se oculta un instante mientras se traduce (así no se ve el español)
+    (function () { try { var g = localStorage.getItem("krsh-idioma") || "auto"; var en = g === "en" || (g === "auto" && !/^es/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "es"));
+      if (en) { document.documentElement.classList.add("i18n-espera"); setTimeout(function () { document.documentElement.classList.remove("i18n-espera"); }, 1500); } } catch (e) {}
+      try { var a = JSON.parse(localStorage.getItem("krsh-ajustes-pagina") || "{}"); if (a.fondo_url) document.documentElement.style.setProperty("--fondo-inicio", "url(" + JSON.stringify(a.fondo_url) + ")"); } catch (e) {} })();
+  </script>
+  <style>.i18n-espera body { visibility: hidden; }</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/icono-180.png?v=2.0.14">
+  <link rel="icon" type="image/svg+xml" href="img/icono.svg?v=2.0.14">
+  <link rel="icon" type="image/png" href="img/icono-192.png?v=2.0.14">
+</head>
+<body>
+
+  <!-- ===== MENÚ (como The Office: logo, secciones e idioma en una sola fila) ===== -->
+  <header class="nav">
+    <div class="nav-top">
+      <a href="#inicio" class="logo-krsh" aria-label="KRSH Rage Room"><i class="lk-letras"></i><i class="lk-sub"></i></a>
+      <nav class="nav-inline" aria-label="Secciones">
+        <a href="#que-es">Nosotros</a>
+        <a href="#ofrecemos">Qué ofrecemos</a>
+        <a href="#planes">Planes</a>
+        <a href="#disponibilidad">Disponibilidad</a>
+        <a href="#reglamento">Reglamento</a>
+      </nav>
+      <div class="idioma-caja">
+        <button type="button" class="btn-idioma" id="btn-idioma" aria-haspopup="true" aria-expanded="false" aria-label="Seleccionar idioma" title="Seleccionar idioma"><i data-ico="mundo"></i><span>Seleccionar idioma</span></button>
+        <div class="menu-idioma" id="menu-idioma" hidden>
+          <button type="button" data-idioma="auto"><span>Automático</span><small id="idioma-auto-sub">Como tu dispositivo</small></button>
+          <button type="button" data-idioma="es"><span data-sin-traducir>Español</span></button>
+          <button type="button" data-idioma="en"><span data-sin-traducir>English</span></button>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="btn-pill" id="btn-cuenta">Mi cuenta</button>
+        <a href="#planes" class="btn-pill btn-pill-fill" data-reservar>Reservar</a>
+        <button type="button" class="btn-pill nav-toggle" aria-label="Abrir menú" aria-expanded="false"><i data-ico="menu"></i></button>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Menú completo">
+      <a href="#que-es">Nosotros</a>
+      <a href="#ofrecemos">Qué ofrecemos</a>
+      <a href="#planes">Planes</a>
+      <a href="#disponibilidad">Disponibilidad</a>
+      <a href="#reglamento">Reglamento</a>
+      <a href="#contacto">Contacto</a>
+      <span class="nl-idioma"><i data-ico="mundo"></i><button type="button" data-idioma="auto">Automático</button><button type="button" data-idioma="es" data-sin-traducir>Español</button><button type="button" data-idioma="en" data-sin-traducir>English</button></span>
+    </nav>
+  </header>
+
+  <!-- ===== PORTADA ===== -->
+  <section id="inicio" class="hero">
+    <div class="hero-foto" id="hero-foto" aria-hidden="true"></div>
+    <div class="hero-crack" aria-hidden="true"></div>
+    <div class="hero-content">
+      <p class="tag">Rage Room · Smash Room</p>
+      <h1>ROMPE<br><span class="stroke">TODO.</span><br><span class="accent">SIN CULPA.</span></h1>
+      <p class="hero-sub">Platos, botellas, teclados, televisiones. Ponte el equipo, agarra el bate y saca todo el estrés. Nosotros limpiamos.</p>
+      <div class="hero-actions">
+        <a href="app.html" class="btn">Abrir la app</a>
+        <a href="#disponibilidad" class="btn btn-ghost">Checar disponibilidad</a>
+      </div>
+    </div>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span><i data-ico="explosion"></i>ROMPE</span><span><i data-ico="martillo"></i>GOLPEA</span><span><i data-ico="botella"></i>DESTRUYE</span><span><i data-ico="fuego"></i>DESAHÓGATE</span>
+        <span><i data-ico="explosion"></i>ROMPE</span><span><i data-ico="martillo"></i>GOLPEA</span><span><i data-ico="botella"></i>DESTRUYE</span><span><i data-ico="fuego"></i>DESAHÓGATE</span>
+        <span><i data-ico="explosion"></i>ROMPE</span><span><i data-ico="martillo"></i>GOLPEA</span><span><i data-ico="botella"></i>DESTRUYE</span><span><i data-ico="fuego"></i>DESAHÓGATE</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== DE QUÉ SE TRATA ===== -->
+  <section id="que-es" class="section">
+    <div class="about">
+      <div>
+        <h2 class="section-title">¿De qué <span class="accent">se trata?</span></h2>
+        <p class="lead">Un <strong>rage room</strong> (o cuarto de furia) es un cuarto cerrado y seguro donde puedes romper cosas a propósito: platos, botellas, monitores, impresoras… lo que te toque.</p>
+        <p>En KRSH te damos el equipo, las armas y las cosas para destruir. Tú entras, pones tu música y te desahogas sin preocuparte por nada. Es perfecto para sacar el estrés, celebrar un cumpleaños diferente, cerrar una mala semana o simplemente divertirte con tus amigos.</p>
+      </div>
+      <div class="about-stats">
+        <div><strong>+5,000</strong><span>platos rotos</span></div>
+        <div><strong>100%</strong><span>seguro y supervisado</span></div>
+        <div><strong>0</strong><span>limpieza para ti</span></div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Cómo funciona</h3>
+    <div class="steps">
+      <div class="step"><div class="step-num">01</div><h3>Reserva</h3><p>Checa qué horarios hay libres y aparta el tuyo en línea.</p></div>
+      <div class="step"><div class="step-num">02</div><h3>Equípate</h3><p>Te damos overol, casco con careta, guantes y botas.</p></div>
+      <div class="step"><div class="step-num">03</div><h3>Destruye</h3><p>Pon tu música, escoge tu arma y rompe todo lo del cuarto.</p></div>
+      <div class="step"><div class="step-num">04</div><h3>Sal nuevo</h3><p>Te vas ligero y con video de recuerdo. El desorden es nuestro.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== LO QUE OFRECEMOS ===== -->
+  <section id="ofrecemos" class="section section-dark">
+    <h2 class="section-title">Lo que <span class="accent">ofrecemos</span></h2>
+    <p class="section-sub">Todo lo que necesitas para destruir a gusto.</p>
+    <div class="offers">
+      <div class="offer"><span><i data-ico="plato"></i></span><h3>Cosas para romper</h3><p>Platos, vasos, botellas, jarrones y loza de todo tipo.</p></div>
+      <div class="offer"><span><i data-ico="monitor"></i></span><h3>Electrónicos</h3><p>Teclados, monitores, impresoras y hasta televisiones.</p></div>
+      <div class="offer"><span><i data-ico="bate"></i></span><h3>Armas</h3><p>Bates, mazos, tubos, palos de golf y sartenes.</p></div>
+      <div class="offer"><span><i data-ico="casco"></i></span><h3>Equipo de protección</h3><p>Overol, casco con careta, guantes y botas incluidos.</p></div>
+      <div class="offer"><span><i data-ico="musica"></i></span><h3>Tu música</h3><p>Conecta tu celular y pon tu playlist a todo volumen.</p></div>
+      <div class="offer"><span><i data-ico="video"></i></span><h3>Video de recuerdo</h3><p>Grabamos tu sesión para que la presumas.</p></div>
+      <div class="offer"><span><i data-ico="pastel"></i></span><h3>Fiestas y grupos</h3><p>Cumpleaños, despedidas y eventos de empresa.</p></div>
+      <div class="offer"><span><i data-ico="regalo"></i></span><h3>Tarjetas de regalo</h3><p>Regala una sesión de destrucción. Pídela por WhatsApp.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== PLANES (se cargan desde Supabase) ===== -->
+  <section id="planes" class="section">
+    <h2 class="section-title">Paquetes: elige tu <span class="accent">nivel de furia</span></h2>
+    <p class="section-sub">Precios por sesión. Todos incluyen equipo de protección y supervisión.</p>
+    <div id="lista-paquetes" class="plans-wrap">
+      <p class="loading">Cargando planes…</p>
+    </div>
+  </section>
+
+  <!-- ===== DISPONIBILIDAD ===== -->
+  <section id="disponibilidad" class="section section-dark">
+    <h2 class="section-title">Checa <span class="accent">disponibilidad</span></h2>
+    <p class="section-sub">Elige un día para ver qué horarios siguen libres. Da clic en uno para reservarlo.</p>
+    <label class="date-pick">Día
+      <input type="date" id="fecha-disponibilidad">
+    </label>
+    <div id="horarios" class="slots"></div>
+    <p class="slots-legend"><span class="dot libre"></span> Libre <span class="dot ocupado"></span> Ocupado</p>
+  </section>
+
+  <!-- ===== REGLAMENTO (el texto vive en reglamento.js) ===== -->
+  <section id="reglamento" class="section">
+    <p class="tag">KRSH · Rage Room</p>
+    <h2 class="section-title">Reglamento general y <span class="accent">normas de seguridad</span></h2>
+    <p class="section-sub" id="reglamento-intro"></p>
+    <div id="reglamento-lista" class="reglamento"></div>
+    <p class="reglamento-final" id="reglamento-final"></p>
+  </section>
+
+  <!-- ===== CONTACTO ===== -->
+  <section id="contacto" class="section section-dark">
+    <h2 class="section-title">Ven a <span class="accent">romper</span></h2>
+    <div class="contact">
+      <div class="contact-card">
+        <h3><i data-ico="ubicacion"></i>Dirección</h3>
+        <p>Calle Ejemplo 123, Col. Centro<br>Tu ciudad, México</p>
+      </div>
+      <div class="contact-card">
+        <h3><i data-ico="reloj"></i>Horario</h3>
+        <p>Martes a domingo<br>14:00 a 21:00</p>
+      </div>
+      <div class="contact-card">
+        <h3><i data-ico="telefono"></i>Contacto</h3>
+        <p><a href="https://wa.me/520000000000" target="_blank" rel="noopener">WhatsApp</a><br>
+           <a href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><span class="logo-krsh pie" role="img" aria-label="KRSH Rage Room"><i class="lk-letras"></i><i class="lk-sub"></i></span> · © <span id="anio"></span></p>
+  </footer>
+
+  <!-- ===== VENTANA DE CUENTA ===== -->
+  <dialog id="dialogo-cuenta" class="modal">
+    <button type="button" class="modal-close" aria-label="Cerrar" data-cerrar><i data-ico="cerrar"></i></button>
+    <div class="cuenta-aviso" id="cuenta-aviso" hidden></div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab activo" data-tab="entrar">Iniciar sesión</button>
+      <button type="button" class="tab" data-tab="registro">Crear cuenta</button>
+    </div>
+
+    <form id="form-entrar" class="form auth-form" novalidate>
+      <label>Correo <input type="email" name="email" required autocomplete="email"></label>
+      <label>Contraseña <input type="password" name="password" required minlength="6" autocomplete="current-password"></label>
+      <button type="submit" class="btn">Entrar</button>
+    </form>
+
+    <form id="form-registro" class="form auth-form" novalidate hidden>
+      <label>Nombre completo <input type="text" name="nombre" required maxlength="100" autocomplete="name"></label>
+      <div class="campo-nac"><span>Fecha de nacimiento</span><span id="reg-nac"></span><small class="nac-nota">KRSH es para mayores de 18. De 15 a 17 años, tu mamá, papá o tutor tiene que venir contigo a firmar la carta responsiva en recepción. Menores de 15 no pueden entrar.</small></div>
+      <label>Teléfono / WhatsApp <input type="tel" name="telefono" required minlength="7" maxlength="20" autocomplete="tel"></label>
+      <label>Correo <input type="email" name="email" required autocomplete="email"></label>
+      <label>Contraseña (mínimo 6 caracteres) <input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+      <button type="submit" class="btn">Crear cuenta</button>
+    </form>
+
+    <p id="auth-mensaje" class="form-msg" role="status"></p>
+    <a href="admin.html" class="link-staff"><i data-ico="candado"></i>Entrar como administrador</a>
+  </dialog>
+
+  <!-- ===== INSTALAR LA APP (como The Office) ===== -->
+  <button type="button" class="pwa-boton" id="pwa-boton" aria-label="Instalar la app KRSH" hidden><img src="img/icono-192.png?v=2.0.14" alt=""><span class="pwa-flecha"><i data-ico="descargar"></i></span></button>
+  <div class="pwa-tarjeta" id="pwa-tarjeta" role="dialog" aria-label="Instalar la app KRSH" hidden>
+    <div class="pwa-cab">
+      <img src="img/icono-192.png?v=2.0.14" alt="">
+      <div><b>KRSH</b><small>Aplicación web (PWA)</small></div>
+      <button type="button" class="pwa-x" id="pwa-x" aria-label="Cerrar"><i data-ico="cerrar"></i></button>
+    </div>
+    <div id="pwa-pasos"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

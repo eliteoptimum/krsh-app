@@ -1,0 +1,15 @@
+{
+  "name": "KRSH Rage Room",
+  "short_name": "KRSH",
+  "description": "Reserva tu sala, junta logros y rompe todo.",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "img/icono-192.png?v=2.0.14", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "img/icono-512.png?v=2.0.14", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

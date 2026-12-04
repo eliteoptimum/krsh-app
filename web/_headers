@@ -1,0 +1,5 @@
+# Netlify: que el navegador siempre pregunte si hay versión nueva
+/*
+  Cache-Control: no-cache
+/img/*
+  Cache-Control: public, max-age=604800

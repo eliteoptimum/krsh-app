@@ -1,0 +1,12 @@
+{
+  "appId": "mx.krsh.app",
+  "appName": "KRSH",
+  "webDir": "web",
+  "server": {
+    "appStartPath": "app.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b0b0c"
+  }
+}
