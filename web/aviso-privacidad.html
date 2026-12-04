@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aviso de privacidad · KRSH Rage Room</title>
+  <meta name="description" content="Aviso de privacidad de KRSH Rage Room y de la app KRSH.">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="icon" type="image/png" href="img/icono-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!--
+    =====================================================
+     ANTES DE PUBLICAR: cambia todo lo que está entre [CORCHETES]
+     (busca "[" en este archivo). Son 4 datos:
+       [RAZÓN SOCIAL]        nombre legal del negocio o de la persona dueña
+       [DOMICILIO]           calle, número, colonia, ciudad, estado, C.P.
+       [CORREO DE PRIVACIDAD] correo donde reciben solicitudes (ej. privacidad@...)
+       [FECHA]               fecha de la última actualización (ej. 4 de diciembre de 2026)
+     Es un modelo. Lo ideal es que un abogado lo revise antes de usarlo.
+    =====================================================
+  -->
+  <style>
+    :root { --fondo: #0b0b0c; --caja: #151517; --borde: #26262b; --texto: #ececf0; --suave: #a9a9b2; --amarillo: #ffe600; --rojo: #ff2e3a; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.6 Inter, system-ui, sans-serif;
+      background-image: radial-gradient(60% 30% at 100% 0, rgba(255, 46, 58, .22), transparent 70%); background-repeat: no-repeat; }
+    .envoltura { max-width: 760px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+    .arriba { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 26px; }
+    .volver { display: inline-flex; align-items: center; gap: 6px; color: var(--texto); text-decoration: none; font-weight: 700; font-size: 15px;
+      padding: 9px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--caja); }
+    .volver svg { width: 16px; height: 16px; }
+    .idiomas { display: flex; gap: 6px; }
+    .idiomas a { color: var(--suave); text-decoration: none; font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--borde); }
+    .idiomas a.on { background: var(--amarillo); color: #111; border-color: var(--amarillo); }
+    .logo { height: 38px; display: block; margin-bottom: 18px; }
+    h1 { font: 400 40px/1.05 Anton, Impact, sans-serif; text-transform: uppercase; margin: 0 0 6px; letter-spacing: .3px; }
+    h1 span { color: var(--amarillo); }
+    .fecha { color: var(--suave); font-size: 14px; margin: 0 0 24px; }
+    h2 { font: 400 22px/1.2 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .3px; margin: 34px 0 10px; color: var(--amarillo); }
+    h3 { font-size: 16px; margin: 18px 0 6px; }
+    p, li { color: var(--texto); }
+    ul { padding-left: 20px; margin: 8px 0; }
+    li { margin: 4px 0; }
+    .caja { background: var(--caja); border: 1px solid var(--borde); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+    .caja.amarilla { border-color: rgba(255, 230, 0, .45); background: rgba(255, 230, 0, .06); }
+    .muted { color: var(--suave); }
+    a { color: var(--amarillo); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--borde); }
+    th { color: var(--suave); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+    .falta { background: rgba(255, 46, 58, .18); color: #ffb3b8; padding: 0 4px; border-radius: 4px; }
+    hr { border: 0; border-top: 1px solid var(--borde); margin: 48px 0 10px; }
+    footer { color: var(--suave); font-size: 13px; margin-top: 30px; }
+    body.solo-es #en, body.solo-en #es, body.solo-es hr, body.solo-en hr { display: none; }
+  </style>
+</head>
+<body>
+<div class="envoltura">
+  <div class="arriba">
+    <a class="volver" href="app.html" id="volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span id="volver-t">Regresar</span></a>
+    <nav class="idiomas"><a href="#es" class="on" id="ir-es">Español</a><a href="#en" id="ir-en">English</a></nav>
+  </div>
+
+  <img class="logo" src="img/logo-app-letras.png" alt="KRSH">
+
+  <!-- ===================== ESPAÑOL ===================== -->
+  <main id="es" lang="es">
+    <h1>Aviso de <span>privacidad</span></h1>
+    <p class="fecha">Última actualización: <span class="falta">[FECHA]</span></p>
+
+    <div class="caja amarilla">
+      <b>En pocas palabras:</b> usamos tus datos solo para tu cuenta, tus reservas, tus logros y para avisarte de tus sesiones. No vendemos tus datos, no mostramos publicidad y no te rastreamos en otras apps. Puedes borrar tu cuenta desde la app cuando quieras.
+    </div>
+
+    <h2>1. Quién es responsable de tus datos</h2>
+    <p><span class="falta">[RAZÓN SOCIAL]</span>, que opera la marca <b>KRSH Rage Room</b> (en adelante "KRSH"), con domicilio en <span class="falta">[DOMICILIO]</span>, es responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y demás normas aplicables en México.</p>
+    <p>Para cualquier tema de privacidad escríbenos a <a class="falta" href="mailto:[CORREO DE PRIVACIDAD]">[CORREO DE PRIVACIDAD]</a>.</p>
+
+    <h2>2. Qué datos recabamos</h2>
+    <p>Los recabamos cuando creas tu cuenta, usas la app o el sitio web, reservas o vienes a una sesión.</p>
+    <table>
+      <tr><th>Tipo</th><th>Datos</th></tr>
+      <tr><td>Cuenta</td><td>Correo electrónico y contraseña (la contraseña se guarda cifrada; nadie de KRSH puede verla).</td></tr>
+      <tr><td>Perfil</td><td>Nombre, teléfono, fecha de nacimiento (para revisar la edad mínima de 15 años), idioma, tallas de equipo (overol, guantes, botas) y el personaje que diseñas.</td></tr>
+      <tr><td>Reservas</td><td>Fecha, hora, paquete, número de personas, nombres de tus acompañantes, extras, total, estado de pago, sala asignada y objetos rotos que reportas.</td></tr>
+      <tr><td>Recompensas</td><td>Logros, nivel, racha, monedas KRSH, canjes, premios de temporada y artículos de tu personaje.</td></tr>
+      <tr><td>Amigos</td><td>Tu código de amigo, solicitudes enviadas y recibidas, y con quién has venido.</td></tr>
+      <tr><td>Membresía</td><td>Plan, configuración, accesos usados, fechas de cobro y pagos registrados. Hoy los pagos se hacen en recepción; KRSH no guarda números de tarjeta.</td></tr>
+      <tr><td>Notificaciones</td><td>Si las activas: un identificador de tu dispositivo para enviarte avisos y tus preferencias de qué avisos quieres recibir.</td></tr>
+      <tr><td>Datos técnicos</td><td>Datos básicos que cualquier servidor recibe al cargar una página (dirección IP, tipo de navegador o dispositivo) y registros de errores.</td></tr>
+    </table>
+    <p><b>Datos sensibles:</b> no te pedimos datos sensibles. En recepción podemos pedirte ver tu identificación oficial (INE) para confirmar tu edad; solo se revisa en persona y la app no te pide subir una foto o copia de ella.</p>
+    <p><b>Menores de edad:</b> la edad mínima es de 15 años. Para personas de 15 a 17 años, su madre, padre o tutor firma la responsiva en persona en el lugar.</p>
+    <p><b>Datos de otras personas:</b> si escribes el nombre de tus acompañantes, confirmas que te dieron permiso para hacerlo.</p>
+
+    <h2>3. Para qué usamos tus datos</h2>
+    <h3>Finalidades necesarias (para darte el servicio)</h3>
+    <ul>
+      <li>Crear y administrar tu cuenta e iniciar sesión.</li>
+      <li>Registrar, confirmar, cambiar o cancelar tus reservas y generar tu boleto con código QR.</li>
+      <li>Revisar la edad mínima y la seguridad de cada sesión.</li>
+      <li>Calcular logros, nivel, rachas y monedas, y mostrar tu personaje.</li>
+      <li>Administrar tu membresía, sus accesos y sus pagos.</li>
+      <li>Conectarte con tus amigos dentro de la app cuando tú lo pides.</li>
+      <li>Enviarte avisos sobre tus reservas, solicitudes de amistad y membresía.</li>
+      <li>Atender dudas, quejas y solicitudes de privacidad, y cumplir obligaciones legales y fiscales.</li>
+    </ul>
+    <h3>Finalidades opcionales</h3>
+    <ul>
+      <li>Enviarte promociones y novedades de KRSH por notificación.</li>
+    </ul>
+    <p>Si no quieres las finalidades opcionales, apágalas en la app en <b>Perfil → Configuración → Notificaciones</b>, o escríbenos al correo de privacidad. Esto no afecta tus reservas.</p>
+
+    <h2>4. Con quién compartimos tus datos</h2>
+    <p><b>No vendemos ni rentamos tus datos.</b> Solo los comparten proveedores que nos ayudan a operar la app, que los tratan por cuenta de KRSH y no pueden usarlos para otra cosa:</p>
+    <ul>
+      <li><b>Supabase</b>: base de datos, inicio de sesión y funciones del servidor.</li>
+      <li><b>Netlify</b>: alojamiento del sitio web y de la app.</li>
+      <li><b>Apple, Google y otros servicios de notificaciones</b>: entregan las notificaciones a tu dispositivo si las activas.</li>
+      <li><b>Google Fonts y esm.sh</b>: entregan los tipos de letra y una librería de la app; reciben tu dirección IP al cargarla.</li>
+      <li><b>Procesador de pagos</b> (por ejemplo, Mercado Pago), solo si en el futuro pagas tu membresía en línea. KRSH no ve ni guarda los datos de tu tarjeta.</li>
+    </ul>
+    <p>Algunos de estos proveedores guardan información en servidores fuera de México (por ejemplo, en Estados Unidos). También podemos compartir datos con autoridades cuando la ley lo exija. Estas transferencias no requieren tu consentimiento conforme a la ley.</p>
+    <p>Tus amigos dentro de la app pueden ver tu nombre, tu personaje, tu nivel, tus logros y cuántas veces han venido juntos. No ven tu correo ni tu teléfono.</p>
+
+    <h2>5. Cuánto tiempo los guardamos</h2>
+    <p>Mientras tengas tu cuenta. Si la borras, eliminamos tus datos de perfil, personaje, amigos y notificaciones. Los registros de reservas y pagos (con el nombre y contacto con que se hicieron) se quedan sin cuenta y los conservamos solo el tiempo que exijan las leyes fiscales, sin usarlos para nada más.</p>
+
+    <h2>6. Tus derechos (ARCO) y cómo borrar tu cuenta</h2>
+    <p>Tienes derecho a <b>Acceder</b> a tus datos, <b>Rectificarlos</b>, <b>Cancelarlos</b> u <b>Oponerte</b> a su uso, y a revocar tu consentimiento.</p>
+    <ul>
+      <li><b>Desde la app:</b> cambia tus datos en <b>Perfil → Configuración</b>. Para borrar tu cuenta y tus datos: <b>Perfil → Configuración → Eliminar cuenta</b>.</li>
+      <li><b>Por correo:</b> escribe a <a class="falta" href="mailto:[CORREO DE PRIVACIDAD]">[CORREO DE PRIVACIDAD]</a> con tu nombre, el correo de tu cuenta, qué derecho quieres ejercer y, si se requiere, una identificación. Te respondemos en un máximo de 20 días hábiles.</li>
+    </ul>
+    <p>Si crees que no atendimos tu solicitud correctamente, puedes acudir a la autoridad de protección de datos personales en México.</p>
+
+    <h2>7. Cookies y almacenamiento en tu dispositivo</h2>
+    <p>La app guarda en tu dispositivo tu sesión, tu idioma, el tema (claro u oscuro) y tus preferencias, para que no tengas que volver a configurarlos. No usamos cookies de publicidad ni herramientas de rastreo de terceros.</p>
+
+    <h2>8. Seguridad</h2>
+    <p>Usamos conexiones cifradas (HTTPS), contraseñas cifradas y reglas de acceso en la base de datos para que cada persona solo vea su propia información. El personal de KRSH solo ve lo necesario para atender tu sesión.</p>
+
+    <h2>9. Cambios a este aviso</h2>
+    <p>Si cambiamos este aviso, publicaremos la nueva versión en esta página y en la app, con su fecha de actualización.</p>
+
+    <footer>KRSH Rage Room · <span class="falta">[RAZÓN SOCIAL]</span></footer>
+  </main>
+
+  <hr>
+
+  <!-- ===================== ENGLISH ===================== -->
+  <main id="en" lang="en">
+    <h1>Privacy <span>policy</span></h1>
+    <p class="fecha">Last updated: <span class="falta">[FECHA]</span></p>
+
+    <div class="caja amarilla">
+      <b>In short:</b> we use your data only for your account, your bookings, your achievements and to remind you about your sessions. We do not sell your data, we do not show ads and we do not track you across other apps. You can delete your account from the app at any time.
+    </div>
+
+    <h2>1. Who is responsible for your data</h2>
+    <p><span class="falta">[RAZÓN SOCIAL]</span>, which operates the <b>KRSH Rage Room</b> brand ("KRSH"), located at <span class="falta">[DOMICILIO]</span>, is responsible for processing your personal data under Mexico's Federal Law on the Protection of Personal Data Held by Private Parties and other applicable rules.</p>
+    <p>For any privacy matter, write to <a class="falta" href="mailto:[CORREO DE PRIVACIDAD]">[CORREO DE PRIVACIDAD]</a>.</p>
+
+    <h2>2. Data we collect</h2>
+    <table>
+      <tr><th>Type</th><th>Data</th></tr>
+      <tr><td>Account</td><td>Email and password (stored encrypted; no one at KRSH can see it).</td></tr>
+      <tr><td>Profile</td><td>Name, phone, date of birth (to check the minimum age of 15), language, gear sizes and the character you design.</td></tr>
+      <tr><td>Bookings</td><td>Date, time, package, number of people, names of your companions, extras, total, payment status, assigned room and broken objects you report.</td></tr>
+      <tr><td>Rewards</td><td>Achievements, level, streak, KRSH coins, redemptions, season rewards and character items.</td></tr>
+      <tr><td>Friends</td><td>Your friend code, friend requests and who you have visited with.</td></tr>
+      <tr><td>Membership</td><td>Plan, settings, used visits, billing dates and recorded payments. Payments are currently made at the front desk; KRSH does not store card numbers.</td></tr>
+      <tr><td>Notifications</td><td>If you turn them on: a device identifier used to send you alerts, and your alert preferences.</td></tr>
+      <tr><td>Technical data</td><td>Basic data any server receives when loading a page (IP address, browser or device type) and error logs.</td></tr>
+    </table>
+    <p><b>Sensitive data:</b> we do not ask for sensitive data. At the front desk we may ask to see your official ID to confirm your age; it is only checked in person and the app never asks you to upload it.</p>
+    <p><b>Minors:</b> the minimum age is 15. For guests aged 15 to 17, a parent or legal guardian signs the waiver in person.</p>
+
+    <h2>3. How we use your data</h2>
+    <ul>
+      <li>Create and manage your account and sign-in.</li>
+      <li>Record, confirm, change or cancel bookings and generate your QR ticket.</li>
+      <li>Check minimum age and session safety.</li>
+      <li>Calculate achievements, level, streaks and coins, and show your character.</li>
+      <li>Manage your membership, its visits and payments.</li>
+      <li>Connect you with friends in the app when you ask to.</li>
+      <li>Send you alerts about bookings, friend requests and membership.</li>
+      <li>Answer questions and privacy requests, and meet legal and tax obligations.</li>
+      <li><i>Optional:</i> send you KRSH promotions by notification. Turn this off in <b>Profile → Settings → Notifications</b>.</li>
+    </ul>
+
+    <h2>4. Who we share it with</h2>
+    <p><b>We never sell or rent your data.</b> It is only processed by providers that help us run the app, on KRSH's behalf: Supabase (database, sign-in and server functions), Netlify (hosting), Apple, Google and other push services (only if you enable notifications), Google Fonts and esm.sh (fonts and an app library; they receive your IP address), and a payment processor such as Mercado Pago only if you pay online in the future. Some providers store data outside Mexico (for example, in the United States). We may also share data with authorities when required by law.</p>
+    <p>Your friends in the app can see your name, character, level, achievements and how many times you have visited together. They cannot see your email or phone.</p>
+
+    <h2>5. How long we keep it</h2>
+    <p>While you have an account. If you delete it, we erase your profile, character, friends and notification data. Booking and payment records may be kept for as long as tax law requires, and not used for anything else.</p>
+
+    <h2>6. Your rights and account deletion</h2>
+    <p>You can access, correct, delete or object to the use of your data, and withdraw your consent. Edit your data in <b>Profile → Settings</b>. Delete your account and data in <b>Profile → Settings → Delete account</b>, or email <a class="falta" href="mailto:[CORREO DE PRIVACIDAD]">[CORREO DE PRIVACIDAD]</a>. We reply within 20 business days.</p>
+
+    <h2>7. Storage on your device</h2>
+    <p>The app stores your session, language, theme and preferences on your device. We do not use advertising cookies or third-party tracking tools.</p>
+
+    <h2>8. Security</h2>
+    <p>We use encrypted connections (HTTPS), encrypted passwords and database access rules so each person only sees their own information.</p>
+
+    <h2>9. Changes</h2>
+    <p>If we change this policy, we will publish the new version on this page and in the app with its update date.</p>
+
+    <footer>KRSH Rage Room · <span class="falta">[RAZÓN SOCIAL]</span></footer>
+  </main>
+</div>
+<script>
+  // Si vienes de la app, "Regresar" te lleva a la app sin dejar esta página en el historial.
+  (function () {
+    var v = document.getElementById("volver");
+    var ref = document.referrer || "";
+    if (ref.indexOf("index.html") > -1 || (ref && !/app\.html/.test(ref) && location.host && ref.indexOf(location.host) > -1)) v.href = "index.html";
+    v.addEventListener("click", function (e) { e.preventDefault(); location.replace(v.href); });
+    var pref = "auto"; try { pref = localStorage.getItem("krsh-idioma") || "auto"; } catch (e) {}
+    if (pref === "auto") pref = (navigator.language || "es").slice(0, 2) === "en" ? "en" : "es";
+    function poner(l) {
+      document.body.className = "solo-" + l;
+      document.documentElement.lang = l;
+      document.getElementById("ir-en").classList.toggle("on", l === "en");
+      document.getElementById("ir-es").classList.toggle("on", l === "es");
+      document.getElementById("volver-t").textContent = l === "en" ? "Back" : "Regresar";
+      document.title = l === "en" ? "Privacy policy · KRSH Rage Room" : "Aviso de privacidad · KRSH Rage Room";
+    }
+    ["es", "en"].forEach(function (l) { document.getElementById("ir-" + l).addEventListener("click", function (e) { e.preventDefault(); poner(l); window.scrollTo(0, 0); }); });
+    poner(location.hash === "#en" ? "en" : location.hash === "#es" ? "es" : pref);
+  })();
+</script>
+</body>
+</html>

@@ -133,6 +133,7 @@ export const EN = {
   "normas de seguridad": "safety guidelines",
   "Reglamento general y normas de seguridad": "General rules and safety guidelines",
   "Reglamento y seguridad": "Rules and safety",
+  "Aviso de privacidad": "Privacy policy",
   "Reserva": "Book",
   "Aparta tu sala en la app.": "Book your room in the app.",
   "Equípate": "Gear up",

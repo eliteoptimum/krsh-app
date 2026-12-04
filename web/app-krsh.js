@@ -1575,6 +1575,7 @@ function pintarPerfil() {
     <div class="grupo">
       ${fila("terminos", "documento", "Términos y condiciones")}
       ${fila("reglas", "escudo", "Reglamento y seguridad")}
+      <a class="fila-opt" href="aviso-privacidad.html" data-reemplazar style="text-decoration:none;color:inherit"><span class="fo-ic">${ic("candado")}</span><span class="fo-t">Aviso de privacidad</span>${ic("flecha")}</a>
       ${fila("conoce", "mundo", "Conoce KRSH")}
     </div>
     <button class="btn-salir" id="btn-salir">${ic("salir")}Cerrar sesión</button>`;
@@ -2814,6 +2815,7 @@ const PANTALLAS = {
       <div class="grupo">
         ${fila("terminos", "documento", "Términos y condiciones")}
         ${fila("reglas", "escudo", "Reglamento y seguridad")}
+        <a class="fila-opt" href="aviso-privacidad.html" data-reemplazar style="text-decoration:none;color:inherit"><span class="fo-ic">${ic("candado")}</span><span class="fo-t">Aviso de privacidad</span>${ic("flecha")}</a>
       </div>
       <button class="btn-borrar" id="btn-eliminar">${ic("basura")}Eliminar cuenta</button>
       <p class="muted centro" style="margin-top:10px">KRSH App · versión ${esc(versionCargada || "2.0.0")}</p>`;
