@@ -39,7 +39,7 @@ Siga `docs/GUIA-APP-STORE.md`. En resumen: configurar Apple Developer, App Store
 
 ## Qué falta
 - **Dirección pública** de la página: va en `web/sitio.js`, `ios/App/App/App.entitlements` y la ficha de Apple.
-- **Team ID** de Apple: va en `web/.well-known/apple-app-site-association`.
+- ~~Team ID~~ listo (JKQD5C3348).
 - **Apple ID** numérico de la app: va en `codemagic.yaml`.
 - **Domicilio** del responsable en el aviso de privacidad (lo exige la ley).
 - **Certificado de Apple Wallet** (Pass Type ID): se genera en un paso aparte; sin él, el botón de Wallet no aparece.

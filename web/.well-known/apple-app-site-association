@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["PEGA_AQUI_SU_TEAM_ID.mx.krsh.app"],
+        "appIDs": ["JKQD5C3348.mx.krsh.app"],
         "components": [
           { "/": "/app.html", "?": { "amigo": "*" }, "comment": "Invitaciones de amigos: abren la app de KRSH" }
         ]
@@ -10,6 +10,6 @@
     ]
   },
   "webcredentials": {
-    "apps": ["PEGA_AQUI_SU_TEAM_ID.mx.krsh.app"]
+    "apps": ["JKQD5C3348.mx.krsh.app"]
   }
 }
