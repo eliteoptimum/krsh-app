@@ -1472,6 +1472,18 @@ export const EN = {
   "Ya reclamaste este reto.": "You already claimed this challenge.",
   "No se pudo. Intenta otra vez.": "Couldn't do it. Try again.",
   "Gema": "Gem",
+
+  // ---------- App de iPhone (v2.1.0) ----------
+  "Aviso de privacidad": "Privacy policy",
+  "Qué datos usamos y cómo borrarlos": "What data we use and how to delete it",
+  "Agregar al calendario": "Add to calendar",
+  "No se pudo agregar al calendario": "Couldn't add it to your calendar",
+  "No se pudo agregar a Wallet. Intenta de nuevo.": "Couldn't add it to Wallet. Try again.",
+  "Apple no respondió. Revisa tu conexión e intenta de nuevo.": "Apple didn't respond. Check your connection and try again.",
+  "Faltan las claves de Apple Push": "The Apple Push keys are missing",
+  "Supabase → Edge Functions → Secrets: agrega APNS_KEY, APNS_KEY_ID y APNS_TEAM_ID (vienen en la guía de la App Store).": "Supabase → Edge Functions → Secrets: add APNS_KEY, APNS_KEY_ID and APNS_TEAM_ID (they're in the App Store guide).",
+  "Lee el aviso de privacidad completo": "Read the full privacy policy",
+  "Tu tarjeta en Wallet ya está al día": "Your Wallet card is up to date",
 };
 
 // Textos que llevan números, nombres o fechas. Cada regla: [expresión, traducción].
@@ -1613,6 +1625,7 @@ export const REGLAS = [
   [/^(\d+)% de descuento$/, "$1% off"],
   [/^Paga (\$[\d,]+) en recepción para activarla\.$/, "Pay $1 at the front desk to activate it."],
   [/^Paga (\$[\d,]+) en recepción y el staff la activa al momento\. Muy pronto también con Mercado Pago o Apple Pay\.$/, "Pay $1 at the front desk and the staff will activate it right away. Mercado Pago and Apple Pay are coming soon."],
+  [/^Paga (\$[\d,]+) en recepción y el staff la activa al momento\.$/, "Pay $1 at the front desk and the staff will activate it right away."],
   [/^Vence el (.+)$/, "Expires $1"],
   [/^Se renueva el (.+)$/, "Renews $1"],
   [/^Hasta el (.+)$/, "Until $1"],
