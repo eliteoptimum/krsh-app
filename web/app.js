@@ -14,7 +14,7 @@ const DIAS_CERRADOS = [1];
 
 // =====================================================
 import { conFotos } from "./fotos-paquetes.js";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { createClient } from "./vendor/supabase.js";
 import { icono } from "./iconos.js";
 import { REGLAMENTO_INTRO, REGLAMENTO_FINAL, reglamentoHTML } from "./reglamento.js";
 import { idiomaGuardado, idiomaActual, ponerIdioma, locale, alCambiarIdioma } from "./i18n.js";

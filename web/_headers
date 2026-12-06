@@ -3,3 +3,6 @@
   Cache-Control: no-cache
 /img/*
   Cache-Control: public, max-age=604800
+# Enlaces universales de la app de iPhone (Apple lo lee como JSON)
+/.well-known/apple-app-site-association
+  Content-Type: application/json
