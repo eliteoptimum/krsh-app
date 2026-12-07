@@ -7,7 +7,7 @@
 #      con el nombre exacto: KRSH App Store
 #   2. Teams → Code signing identities: genere o suba el certificado de distribución
 #      y obtenga (Fetch) los perfiles App Store de mx.krsh.app y mx.krsh.app.widget
-#   3. Abajo, cambie APP_STORE_APPLE_ID por el Apple ID numérico de la app
+#   3. APP_STORE_APPLE_ID ya contiene el Apple ID de la app (6843830934)
 #      (App Store Connect → la app → Información general → Apple ID)
 # =====================================================
 workflows:
@@ -22,7 +22,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: mx.krsh.app
       vars:
-        APP_STORE_APPLE_ID: 0000000000
+        APP_STORE_APPLE_ID: 6843830934
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 24
