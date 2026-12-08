@@ -1,6 +1,6 @@
 # KRSH v2.1.0 · Notas de cambios
 
-**Versión anterior:** 2.0.28 · **Fecha:** 6 de diciembre de 2026 · **SQL nuevo:** ninguno
+**Versión anterior:** 2.0.28 · **Fecha:** 7 de diciembre de 2026 · **SQL nuevo:** ninguno
 
 ## Qué cambió
 
@@ -33,15 +33,25 @@
 ### Funciones de Supabase
 - `enviar-push` versión 6: manda también a iPhone por Apple Push. La web sigue igual.
 - `wallet-pase`: tarjeta de membresía y ubicación del local (opcional).
+- `wallet-pase` (7 dic): boleto rediseñado con **franja con la foto del paquete** (se toma de `img/wallet/` en la página), **estado** de la reserva junto al día y **a nombre de**. La duración pasa al reverso. Si la foto no carga, el pase sale igual sin franja.
+
+### Dirección pública
+- `https://krshrageroom.netlify.app` en `sitio.js` (enlaces de cuentas e invitaciones) y en los enlaces universales de la app.
 
 ## Cómo instalarlo
 Siga `docs/GUIA-APP-STORE.md`. En resumen: configurar Apple Developer, App Store Connect y Codemagic; subir `web/` a Netlify; pegar las dos funciones en Supabase y agregar los Secrets de APNs.
 
+## Cómo instalar el zip
+1. Netlify → su sitio **krshrageroom** → **Deploys** → arrastre el zip (o la carpeta descomprimida). `index.html` está en la raíz.
+2. Revise que abran: `/privacidad.html`, `/.well-known/apple-app-site-association` y `/img/wallet/first-break@2x.png`.
+3. Supabase → Authentication → URL Configuration: **Site URL** = `https://krshrageroom.netlify.app`.
+
 ## Qué falta
-- **Dirección pública** de la página: va en `web/sitio.js`, `ios/App/App/App.entitlements` y la ficha de Apple.
-- ~~Team ID~~ listo (JKQD5C3348).
-- **Apple ID** numérico de la app: va en `codemagic.yaml`.
-- **Domicilio** del responsable en el aviso de privacidad (lo exige la ley).
-- **Certificado de Apple Wallet** (Pass Type ID): se genera en un paso aparte; sin él, el botón de Wallet no aparece.
-- **Primera compilación en Codemagic:** el código nativo se escribió sin poder compilarlo aquí; la primera compilación lo confirma.
-- La Actividad en Vivo empieza cuando la persona abre la app el día de su sesión (dentro de las 4 horas previas). Iniciarla sin abrir la app requiere notificaciones especiales del servidor: queda para una versión posterior.
+- **Domicilio** del responsable en el aviso de privacidad (lo exige la ley). Hoy aparece marcado como `[DOMICILIO]`; al tenerlo se reescribe esta misma versión.
+- Confirmar que `enviar-push` en Supabase es la versión 6 (contiene "APNS").
+- Ficha de la App Store: capturas, textos, App Privacy, clasificación por edad, cuenta de prueba, versión 2.1.0 y quitar China.
+- v2.2.0 (decidido): botón **Iniciar** en admin para que la Actividad en Vivo cuente desde el inicio real.
+
+## Ya resuelto
+- Team ID (JKQD5C3348), Apple ID de la app (6843830934), dirección pública, certificado de Wallet (vence 5 ene 2028), WALLET_KEY en Supabase.
+- Compilación en Codemagic y TestFlight funcionando (grupo interno "Equipo KRSH").
