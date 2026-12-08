@@ -136,9 +136,10 @@ function ubicacion(texto: string) {
 }
 
 // Firma y empaca el pase (.pkpass)
-async function empacar(pase: Record<string, unknown>) {
+async function empacar(pase: Record<string, unknown>, extra: Record<string, Uint8Array> = {}) {
   const archivos: Record<string, Uint8Array> = { "pass.json": strToU8(JSON.stringify(pase)) };
   for (const [k, v] of Object.entries(IMG)) archivos[k] = b64(v);
+  Object.assign(archivos, extra);
   const manifest: Record<string, string> = {};
   for (const [k, v] of Object.entries(archivos)) manifest[k] = sha1(v);
   const manifestTxt = JSON.stringify(manifest);
@@ -202,6 +203,35 @@ async function crearMembresia(m: Membresia, nombre: string) {
   return empacar(pase);
 }
 
+// ---- Franja con la foto del paquete (se toma de la página: img/wallet/) ----
+const SITIO = (env("WALLET_SITIO") || "https://krshrageroom.netlify.app").replace(/\/+$/, "");
+const FRANJAS: [RegExp, string][] = [
+  [/blackout/i, "blackout"], [/birthday|cumple/i, "birthday"], [/squad/i, "squad"], [/vip/i, "vip"],
+  [/date\s*night/i, "date-night"], [/full\s*destruction/i, "full"], [/total\s*chaos/i, "chaos"],
+  [/double\s*damage/i, "double"], [/first\s*break/i, "first-break"],
+];
+const cacheFranja = new Map<string, Record<string, Uint8Array> | null>();
+async function bajarFranja(nombre: string) {
+  if (cacheFranja.has(nombre)) return cacheFranja.get(nombre)!;
+  let r: Record<string, Uint8Array> | null = {};
+  try {
+    for (const [archivo, sufijo] of [["strip.png", ""], ["strip@2x.png", "@2x"], ["strip@3x.png", "@3x"]]) {
+      const res = await fetch(`${SITIO}/img/wallet/${nombre}${sufijo}.png`);
+      const tipo = res.headers.get("content-type") || "";
+      if (!res.ok || !tipo.includes("png")) { r = null; break; }
+      r[archivo] = new Uint8Array(await res.arrayBuffer());
+    }
+  } catch { r = null; }
+  cacheFranja.set(nombre, r);
+  return r;
+}
+// Si la foto no está disponible, el pase sale igual, sin franja
+async function franja(paquete: string) {
+  const nombre = FRANJAS.find(([re]) => re.test(paquete))?.[1] || "general";
+  return (await bajarFranja(nombre)) || (nombre !== "general" ? await bajarFranja("general") : null) || {};
+}
+const ESTADO_RES: Record<string, string> = { pendiente: "PENDIENTE", confirmada: "CONFIRMADA", cancelada: "CANCELADA" };
+
 async function crearPase(r: Reserva) {
   const dur = await duracion(r);
   const ini = minDe(r.hora);
@@ -223,20 +253,24 @@ async function crearPase(r: Reserva) {
     ...ubicacion(`Ya llegaste a KRSH. Presenta tu QR (${codigo(r.id)}) en recepción.`),
     barcodes: [{ format: "PKBarcodeFormatQR", message: codigo(r.id), messageEncoding: "iso-8859-1", altText: codigo(r.id) }],
     eventTicket: {
-      headerFields: [{ key: "dia", label: "DÍA", value: fechaCorta(r.fecha) }],
+      headerFields: [
+        { key: "estado", label: "ESTADO", value: ESTADO_RES[r.estado] || r.estado.toUpperCase() },
+        { key: "dia", label: "DÍA", value: fechaCorta(r.fecha), textAlignment: "PKTextAlignmentRight" },
+      ],
       primaryFields: [{ key: "paquete", label: "PAQUETE", value: r.paquetes?.nombre || "Sesión" }],
+      // Con franja, Apple muestra máximo 4 datos entre estas dos filas
       secondaryFields: [
         { key: "hora", label: "HORA", value: dur ? `${r.hora} – ${hhmm(ini + dur)}` : r.hora },
         { key: "llega", label: "LLEGA A LAS", value: hhmm(ini - 15), textAlignment: "PKTextAlignmentRight" },
       ],
       auxiliaryFields: [
-        { key: "duracion", label: "DURACIÓN", value: dur ? `${dur} min` : "—" },
-        { key: "personas", label: "PERSONAS", value: String(r.personas) },
+        { key: "nombre_f", label: "A NOMBRE DE", value: `${(r.nombre || "").split(" ")[0] || "—"}${r.personas > 1 ? ` · ${r.personas} personas` : ""}` },
         { key: "total", label: "TOTAL", value: dinero(r.total), textAlignment: "PKTextAlignmentRight" },
       ],
       backFields: [
         { key: "codigo", label: "Código", value: codigo(r.id) },
         { key: "nombre", label: "A nombre de", value: r.nombre || "" },
+        { key: "detalle", label: "Duración y personas", value: `${dur ? `${dur} min` : "—"} · ${r.personas} ${r.personas === 1 ? "persona" : "personas"}` },
         ...((r.acompanantes || []).length ? [{ key: "con", label: "Acompañantes", value: (r.acompanantes || []).join(", ") }] : []),
         ...(extras ? [{ key: "extras", label: "Extras", value: extras }] : []),
         { key: "llegada", label: "Llega 15 minutos antes", value: `Tu hora es a las ${r.hora}. Llega a las ${hhmm(ini - 15)} para tu registro y equipo. Si llegas tarde, el tiempo se descuenta de tu sesión.` },
@@ -245,7 +279,7 @@ async function crearPase(r: Reserva) {
       ],
     },
   };
-  return empacar(pase);
+  return empacar(pase, await franja(r.paquetes?.nombre || ""));
 }
 
 function pagina(titulo: string, texto: string, status = 200) {
