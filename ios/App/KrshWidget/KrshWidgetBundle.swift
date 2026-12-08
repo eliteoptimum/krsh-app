@@ -8,6 +8,7 @@ import SwiftUI
 struct KrshWidgetBundle: WidgetBundle {
     var body: some Widget {
         KrshProximaWidget()
+        KrshPersonajeWidget()
         KrshSesionActividad()
     }
 }

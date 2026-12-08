@@ -4,6 +4,7 @@
 // =====================================================
 import Foundation
 import SwiftUI
+import UIKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -17,6 +18,19 @@ enum KrshCompartido {
     static func leer() -> KrshDatos? {
         guard let txt = defaults?.string(forKey: clave), let d = txt.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(KrshDatos.self, from: d)
+    }
+
+    // Foto del personaje (PNG que dibuja la app). Vive como archivo en el App Group.
+    static var archivoAvatar: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: grupo)?.appendingPathComponent("krsh-personaje.png")
+    }
+    static func guardarAvatar(_ datos: Data) {
+        guard let url = archivoAvatar else { return }
+        try? datos.write(to: url, options: .atomic)
+    }
+    static func leerAvatar() -> UIImage? {
+        guard let url = archivoAvatar, let d = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: d)
     }
 }
 
@@ -37,6 +51,11 @@ struct KrshDatos: Codable {
     var racha: Int?
     var monedas: Int?
     var actualizado: Double?
+    // v2.1.1 · Widget "Mi personaje"
+    var nombreNivelEn: String?
+    var xp: Int?
+    var xpMin: Int?             // XP donde empieza el nivel actual
+    var xpSig: Int?             // XP del siguiente nivel (nil = nivel máximo)
 
     var enIngles: Bool { idioma == "en" }
 }
