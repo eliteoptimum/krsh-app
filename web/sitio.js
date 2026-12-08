@@ -4,7 +4,7 @@
 //  así que los enlaces que salen de la app (correo de confirmación, invitar
 //  amigos) usan esta dirección. Sin "/" al final.
 // =====================================================
-export const SITIO_URL = "https://PEGA-AQUI-SU-DIRECCION.netlify.app";
+export const SITIO_URL = "https://krshrageroom.netlify.app";
 
 const esApp = typeof window !== "undefined" && (window.Capacitor?.isNativePlatform?.() || location.protocol === "capacitor:");
 // Dirección de una página de KRSH (ej. urlSitio("app.html?amigo=X")):
