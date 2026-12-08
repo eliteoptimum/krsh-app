@@ -22,3 +22,10 @@
 1. Netlify: arrastre la carpeta `netlify` del zip (o `web/`).
 2. iPhone: Codemagic → compilar esta rama → sale a TestFlight con el widget nuevo.
 3. Cuenta de prueba: cree la cuenta en la app y corra `cuenta-prueba-apple.sql` (instrucciones dentro).
+
+---
+
+# KRSH v2.1.2 · 8 de diciembre de 2026
+
+- **20 monedas de bienvenida:** cada cuenta nueva recibe 20 monedas KRSH al registrarse (`supabase/sql/15-monedas-bienvenida.sql`, trigger en `auth.users`). En la app salen como "Recibiste 20 monedas KRSH · Bienvenida a KRSH". Las cuentas que ya existían no reciben nada.
+- **SQL nuevo:** `15-monedas-bienvenida.sql` (correr una vez).

@@ -344,6 +344,7 @@ export const EN = {
   "Esa recompensa ya no está disponible.": "That reward is no longer available.",
   "Si cancelas una reserva donde canjeaste monedas, te las regresamos.": "If you cancel a booking where you redeemed coins, we give them back.",
   "Te regresamos monedas": "Coins returned",
+  "Bienvenida a KRSH": "Welcome to KRSH",
   "Por cancelar tu reserva.": "Because you canceled your booking.",
   "Todavía no has canjeado monedas. Al reservar, baja hasta": "You haven't redeemed any coins yet. When booking, scroll down to",
   "para cambiarlas por objetos.": "to trade them for items.",
