@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["JKQD5C3348.mx.krsh.app"],
+        "components": [
+          { "/": "/app.html", "?": { "amigo": "*" }, "comment": "Invitaciones de amigos: abren la app de KRSH" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["JKQD5C3348.mx.krsh.app"]
+  }
+}

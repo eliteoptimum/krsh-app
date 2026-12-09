@@ -2,12 +2,15 @@
 //  KRSH · Función "enviar-push"
 //  Manda las notificaciones a los celulares.
 //  La llama la base de datos (nunca la app). No hay que cambiar nada aquí.
+//  Versión 6 (KRSH 2.1.0): + notificaciones de la app de iPhone (Apple Push / APNs).
 //  Versión 5 (KRSH 2.0.21): llaves sb_secret_ solo en apikey + error completo.
 //  Versión 4 (KRSH 2.0.21): usa la llave secreta nueva de Supabase si la hay, y avisa si no puede leer la base.
 //  Versión 3 (KRSH 2.0.17): + amigos, reserva confirmada, membresías y prueba.
 //
 //  Secrets que necesita (Edge Functions → Secrets):
 //    VAPID_PUBLICA, VAPID_PRIVADA, KRSH_SECRETO
+//  Para la app de iPhone (App Store): APNS_KEY (texto del archivo .p8), APNS_KEY_ID, APNS_TEAM_ID
+//  Opcional: APNS_BUNDLE_ID (si no, mx.krsh.app)
 //  Opcional: VAPID_CORREO (tu correo de contacto)
 //  Opcional: KRSH_LLAVE_SECRETA (la Secret key sb_secret_... de Settings → API Keys)
 // =====================================================
@@ -110,6 +113,55 @@ const webpush = {
   },
 };
 
+// ---- Apple Push (APNs) para la app de iPhone ----
+// En la tabla, los iPhone con la app se guardan con endpoint "apns:<token>" (p256dh = "apns", auth = "produccion" o "sandbox").
+const APNS_KEY = (Deno.env.get("APNS_KEY") || "").replace(/\\n/g, "\n").trim();
+const APNS_KEY_ID = (Deno.env.get("APNS_KEY_ID") || "").trim();
+const APNS_TEAM_ID = (Deno.env.get("APNS_TEAM_ID") || "").trim();
+const APNS_TOPIC = (Deno.env.get("APNS_BUNDLE_ID") || "mx.krsh.app").trim();
+const apnsListo = () => !!(APNS_KEY && APNS_KEY_ID && APNS_TEAM_ID);
+let apnsJwt = { t: 0, jwt: "" };
+async function firmaApns() {
+  // Apple pide renovar el token entre 20 y 60 minutos
+  if (apnsJwt.jwt && Date.now() - apnsJwt.t < 40 * 60000) return apnsJwt.jwt;
+  const der = Uint8Array.from(atob(APNS_KEY.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const llave = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const cab = b64u(te.encode(JSON.stringify({ alg: "ES256", kid: APNS_KEY_ID })));
+  const cuerpo = b64u(te.encode(JSON.stringify({ iss: APNS_TEAM_ID, iat: Math.floor(Date.now() / 1000) })));
+  const firma = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, llave, te.encode(`${cab}.${cuerpo}`)));
+  apnsJwt = { t: Date.now(), jwt: `${cab}.${cuerpo}.${b64u(firma)}` };
+  return apnsJwt.jwt;
+}
+async function mandarApns(token: string, entorno: string, aviso: Aviso & { url?: string }, ttlSeg: number) {
+  if (!apnsListo()) { const e = new Error("FALTAN_APNS") as Error & { statusCode: number; body: string }; e.statusCode = 0; e.body = "FALTAN_APNS"; throw e; }
+  const host = entorno === "sandbox" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
+  const r = await fetch(`${host}/3/device/${token}`, {
+    method: "POST",
+    headers: {
+      authorization: `bearer ${await firmaApns()}`,
+      "apns-topic": APNS_TOPIC,
+      "apns-push-type": "alert",
+      "apns-priority": "10",
+      "apns-expiration": String(Math.floor(Date.now() / 1000) + ttlSeg),
+      ...(aviso.tag ? { "apns-collapse-id": aviso.tag.slice(0, 64) } : {}),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      aps: { alert: { title: aviso.titulo, body: aviso.texto }, sound: "default", ...(aviso.tag ? { "thread-id": aviso.tag.replace(/-\d+$/, "") } : {}) },
+      url: aviso.url || APP,
+      tag: aviso.tag || "",
+    }),
+  });
+  if (r.status === 200) return 200;
+  const txt = (await r.text()).slice(0, 200);
+  // 410 = la app se borró · 400 BadDeviceToken = token de otro entorno o inválido → se borra igual que en Web Push
+  const status = r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(txt) ? 410 : r.status;
+  const e = new Error(`APNs ${r.status}`) as Error & { statusCode: number; body: string };
+  e.statusCode = status;
+  e.body = `apns ${r.status} ${txt}`;
+  throw e;
+}
+
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const codigo = (id: number) => `KRSH-${String(id).padStart(5, "0")}`;
@@ -143,11 +195,13 @@ async function mandar(subs: Sub[], tipo: string, aviso: Aviso) {
   for (let i = 0; i < lista.length; i += 50) {
     const lote = lista.slice(i, i + 50);
     const res = await Promise.allSettled(lote.map((s) =>
-      webpush.sendNotification(
-        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ url: APP, ...aviso }),
-        { TTL: 60 * 60 * 6, urgency: "high" },
-      )
+      s.endpoint.startsWith("apns:")
+        ? mandarApns(s.endpoint.slice(5), s.auth, aviso, 60 * 60 * 6)
+        : webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ url: APP, ...aviso }),
+          { TTL: 60 * 60 * 6, urgency: "high" },
+        )
     ));
     const muertas: number[] = [];
     res.forEach((r, j) => {
@@ -239,8 +293,11 @@ async function solicitudAceptada(de: string, para: string) {
 }
 // ---- Prueba desde Configuración → Notificaciones ----
 async function prueba(user: string) {
-  if (!VAPID_PUB || !VAPID_PRIV) throw new Error("FALTAN_VAPID");
-  return mandar(await subsDe([user]), "prueba", {
+  const subs = await subsDe([user]);
+  const web = subs.some((s) => !s.endpoint.startsWith("apns:")), iphone = subs.some((s) => s.endpoint.startsWith("apns:"));
+  if (web && !iphone && (!VAPID_PUB || !VAPID_PRIV)) throw new Error("FALTAN_VAPID");
+  if (iphone && !web && !apnsListo()) throw new Error("FALTAN_APNS");
+  return mandar(subs, "prueba", {
     titulo: "Prueba de KRSH",
     texto: "Si ves esto, las notificaciones ya funcionan en este celular.",
     tag: "prueba",
@@ -284,7 +341,7 @@ Deno.serve(async (req) => {
   // Abrir la dirección de la función en el navegador sirve para revisar que está subida (no enseña claves)
   if (req.method !== "POST") {
     const e = await probarBase();
-    return Response.json({ funcion: "KRSH enviar-push", version: 5, vapid: !!(VAPID_PUB && VAPID_PRIV), secreto: !!Deno.env.get("KRSH_SECRETO"), llave: LLAVE.de, tipo_llave: LLAVE.llave.startsWith("sb_secret_") ? "sb_secret" : LLAVE.llave.startsWith("eyJ") ? "jwt" : LLAVE.llave ? "otra" : "vacia", base: e ? `error: ${e}` : "ok" });
+    return Response.json({ funcion: "KRSH enviar-push", version: 6, vapid: !!(VAPID_PUB && VAPID_PRIV), apns: apnsListo(), secreto: !!Deno.env.get("KRSH_SECRETO"), llave: LLAVE.de, tipo_llave: LLAVE.llave.startsWith("sb_secret_") ? "sb_secret" : LLAVE.llave.startsWith("eyJ") ? "jwt" : LLAVE.llave ? "otra" : "vacia", base: e ? `error: ${e}` : "ok" });
   }
   const secreto = Deno.env.get("KRSH_SECRETO");
   if (!secreto || req.headers.get("x-krsh-secreto") !== secreto) return new Response("No autorizado", { status: 401 });
@@ -306,7 +363,7 @@ Deno.serve(async (req) => {
       titulo: String(b.titulo || "Tu membresía KRSH").slice(0, 80), texto: String(b.texto || "").slice(0, 200), tag: String(b.tag || "membresia"),
     });
     else return new Response("tipo desconocido", { status: 400 });
-    return Response.json({ ok: true, version: 5, tipo: b.tipo, enviadas, intentadas: R.intentadas, apagadas: R.apagadas, fallas: R.fallas, llave: LLAVE.de, ...(R.bd ? { bd: R.bd } : {}) });
+    return Response.json({ ok: true, version: 6, tipo: b.tipo, enviadas, intentadas: R.intentadas, apagadas: R.apagadas, fallas: R.fallas, llave: LLAVE.de, ...(R.bd ? { bd: R.bd } : {}) });
   } catch (e) {
     console.error(e);
     return Response.json({ ok: false, error: String((e as Error)?.message || e) }, { status: 500 });

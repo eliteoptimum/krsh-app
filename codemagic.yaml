@@ -1,0 +1,54 @@
+# =====================================================
+#  KRSH · Compilación de la app de iPhone en Codemagic (sin Mac)
+#  Guía paso a paso: docs/GUIA-APP-STORE.md
+#
+#  Antes del primer uso, en Codemagic:
+#   1. Teams → Integrations → Developer Portal → conecte la clave API de App Store Connect
+#      con el nombre exacto: KRSH App Store
+#   2. Teams → Code signing identities: genere o suba el certificado de distribución
+#      y obtenga (Fetch) los perfiles App Store de mx.krsh.app y mx.krsh.app.widget
+#   3. APP_STORE_APPLE_ID ya contiene el Apple ID de la app (6843830934)
+#      (App Store Connect → la app → Información general → Apple ID)
+# =====================================================
+workflows:
+  krsh-ios:
+    name: KRSH iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: KRSH App Store
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: mx.krsh.app
+      vars:
+        APP_STORE_APPLE_ID: 6843830934
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Instalar dependencias
+        script: npm ci
+      - name: Copiar la página (web/) a la app de iPhone
+        script: npx cap sync ios
+      - name: Firmar con los perfiles de App Store
+        script: xcode-project use-profiles
+      - name: Subir el número de compilación (Build)
+        script: |
+          cd ios/App
+          ULTIMO=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          agvtool new-version -all $((ULTIMO + 1))
+      - name: Compilar el .ipa
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # true solo para enviar a revisión beta externa (requiere "Test Information" en TestFlight)
+        submit_to_testflight: false

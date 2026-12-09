@@ -6,7 +6,7 @@ const SUPABASE_URL = "https://sseazzbijktxiooytmiq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ciMT_YKKRtl7eRfDZKyKcg_UE0LiFgt";
 // =====================================================
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { createClient } from "./vendor/supabase.js";
 import { personajeSVG } from "./personaje.js";
 import { cargarAjustes, aplicarLogo, ajustesGuardados } from "./ajustes.js";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);

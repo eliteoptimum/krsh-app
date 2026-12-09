@@ -1,18 +1,27 @@
 {
   "name": "krsh-app",
-  "version": "2.0.28",
+  "version": "2.1.2",
   "private": true,
   "description": "KRSH Rage Room: página web, app y panel de staff. Se convierte en app de iPhone con Capacitor.",
   "scripts": {
-    "ios:agregar": "cap add ios",
+    "vendor": "esbuild scripts/supabase-entrada.js --bundle --format=esm --minify --target=es2020 --outfile=web/vendor/supabase.js && esbuild scripts/nativo-entrada.js --bundle --format=esm --minify --target=es2020 --outfile=web/vendor/nativo.js",
+    "ios:agregar": "cap add ios --packagemanager SPM",
     "ios:copiar": "cap sync ios",
     "ios:abrir": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.0",
-    "@capacitor/ios": "^9.1.0"
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@supabase/supabase-js": "^2.45.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.1.0"
+    "@capacitor/cli": "^9.1.0",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

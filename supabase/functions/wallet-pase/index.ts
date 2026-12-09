@@ -9,7 +9,8 @@
 //    WALLET_TEAM_ID        ej. AB12CD34EF (10 letras/números, de Apple)
 //    WALLET_CERT           el certificado del pase (texto -----BEGIN CERTIFICATE-----)
 //    WALLET_KEY            la llave privada       (texto -----BEGIN PRIVATE KEY-----)
-//  Opcionales: WALLET_KEY_PASS (si la llave tiene contraseña),
+//  Opcionales: WALLET_LAT y WALLET_LNG (ubicación del local: el pase sale solo en la
+//              pantalla de bloqueo al llegar), WALLET_KEY_PASS (si la llave tiene contraseña),
 //              WALLET_WWDR (certificado intermedio de Apple; si no está, se descarga solo)
 // =====================================================
 import forge from "npm:node-forge@1.3.1";
@@ -127,6 +128,110 @@ async function duracion(r: Reserva) {
   return base + extra;
 }
 
+// Ubicación del local (opcional): el iPhone muestra el pase al acercarse a KRSH
+function ubicacion(texto: string) {
+  const lat = Number(env("WALLET_LAT")), lng = Number(env("WALLET_LNG"));
+  if (!env("WALLET_LAT") || !Number.isFinite(lat) || !Number.isFinite(lng)) return {};
+  return { locations: [{ latitude: lat, longitude: lng, relevantText: texto }], maxDistance: 300 };
+}
+
+// Firma y empaca el pase (.pkpass)
+async function empacar(pase: Record<string, unknown>, extra: Record<string, Uint8Array> = {}) {
+  const archivos: Record<string, Uint8Array> = { "pass.json": strToU8(JSON.stringify(pase)) };
+  for (const [k, v] of Object.entries(IMG)) archivos[k] = b64(v);
+  Object.assign(archivos, extra);
+  const manifest: Record<string, string> = {};
+  for (const [k, v] of Object.entries(archivos)) manifest[k] = sha1(v);
+  const manifestTxt = JSON.stringify(manifest);
+  archivos["manifest.json"] = strToU8(manifestTxt);
+  archivos["signature"] = firmar(manifestTxt, await wwdr());
+  return zipSync(archivos, { level: 6 });
+}
+
+// ---- Tarjeta de membresía (Starter gris, Frequent rojo, CUSTOM verde, MAX dorado) ----
+const COLORES_MEM: Record<string, { fondo: string; texto: string; etiqueta: string }> = {
+  starter: { fondo: "rgb(23, 23, 26)", texto: "rgb(242, 242, 242)", etiqueta: "rgb(167, 167, 173)" },
+  frequent: { fondo: "rgb(255, 46, 58)", texto: "rgb(255, 255, 255)", etiqueta: "rgb(255, 230, 0)" },
+  custom: { fondo: "rgb(61, 220, 132)", texto: "rgb(11, 11, 12)", etiqueta: "rgb(11, 11, 12)" },
+  max: { fondo: "rgb(154, 122, 0)", texto: "rgb(255, 255, 255)", etiqueta: "rgb(11, 11, 12)" },
+};
+const ESTADO_MEM: Record<string, string> = {
+  pending_payment: "Pago pendiente", active: "Activa", past_due: "Pago atrasado", suspended: "Pausada", canceled: "Cancelada", expired: "Vencida",
+};
+function fechaLarga(f: string | null) {
+  if (!f) return "—";
+  const [a, m, d] = f.split("-").map(Number);
+  return `${d} ${MESES[m - 1]} ${a}`;
+}
+type Membresia = { id: number; user_id: string; plan_id: string | null; config: { nombre?: string; beneficios_nombres?: string[] } | null; estado: string; periodo_fin: string | null; renovacion_auto: boolean; accesos_ciclo: number };
+async function crearMembresia(m: Membresia, nombre: string) {
+  const hoy = new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10);
+  const { count } = await sb.from("membresia_accesos").select("id", { count: "exact", head: true })
+    .eq("membresia_id", m.id).is("reserva_id", null).gte("vence", hoy);
+  const plan = m.plan_id || "custom";
+  const col = COLORES_MEM[plan] || COLORES_MEM.starter;
+  const nombrePlan = m.config?.nombre || (plan === "custom" ? "KRSH CUSTOM" : `KRSH ${plan.toUpperCase()}`);
+  const pase = {
+    formatVersion: 1,
+    passTypeIdentifier: env("WALLET_PASS_TYPE_ID"),
+    teamIdentifier: env("WALLET_TEAM_ID"),
+    serialNumber: `KRSH-MEM-${m.id}`,
+    organizationName: "KRSH Rage Room",
+    description: `Membresía ${nombrePlan}`,
+    logoText: "MEMBRESÍA",
+    foregroundColor: col.texto,
+    backgroundColor: col.fondo,
+    labelColor: col.etiqueta,
+    sharingProhibited: true,
+    voided: ["canceled", "expired"].includes(m.estado),
+    ...ubicacion("Tu membresía KRSH está lista. Reserva con tus accesos."),
+    storeCard: {
+      headerFields: [{ key: "estado", label: "ESTADO", value: ESTADO_MEM[m.estado] || m.estado }],
+      primaryFields: [{ key: "plan", label: "PLAN", value: nombrePlan.replace(/^KRSH /, "") }],
+      secondaryFields: [
+        { key: "accesos", label: "ACCESOS LIBRES", value: String(count ?? 0) },
+        { key: "vigencia", label: "CICLO HASTA", value: fechaLarga(m.periodo_fin), textAlignment: "PKTextAlignmentRight" },
+      ],
+      auxiliaryFields: [{ key: "socio", label: "SOCIO", value: nombre || "—" }],
+      backFields: [
+        { key: "renovacion", label: "Renovación", value: m.renovacion_auto ? "Automática cada mes." : "No se renueva sola." },
+        { key: "accesos_info", label: "Accesos", value: `Tu plan trae ${m.accesos_ciclo} accesos por ciclo. Los usas al reservar en la app.` },
+        { key: "actualizar", label: "Actualizar", value: "Para ver tus accesos al día, abre la app: Perfil > Mi membresía > Agregar a Apple Wallet." },
+      ],
+    },
+  };
+  return empacar(pase);
+}
+
+// ---- Franja con la foto del paquete (se toma de la página: img/wallet/) ----
+const SITIO = (env("WALLET_SITIO") || "https://krshrageroom.netlify.app").replace(/\/+$/, "");
+const FRANJAS: [RegExp, string][] = [
+  [/blackout/i, "blackout"], [/birthday|cumple/i, "birthday"], [/squad/i, "squad"], [/vip/i, "vip"],
+  [/date\s*night/i, "date-night"], [/full\s*destruction/i, "full"], [/total\s*chaos/i, "chaos"],
+  [/double\s*damage/i, "double"], [/first\s*break/i, "first-break"],
+];
+const cacheFranja = new Map<string, Record<string, Uint8Array> | null>();
+async function bajarFranja(nombre: string) {
+  if (cacheFranja.has(nombre)) return cacheFranja.get(nombre)!;
+  let r: Record<string, Uint8Array> | null = {};
+  try {
+    for (const [archivo, sufijo] of [["strip.png", ""], ["strip@2x.png", "@2x"], ["strip@3x.png", "@3x"]]) {
+      const res = await fetch(`${SITIO}/img/wallet/${nombre}${sufijo}.png`);
+      const tipo = res.headers.get("content-type") || "";
+      if (!res.ok || !tipo.includes("png")) { r = null; break; }
+      r[archivo] = new Uint8Array(await res.arrayBuffer());
+    }
+  } catch { r = null; }
+  cacheFranja.set(nombre, r);
+  return r;
+}
+// Si la foto no está disponible, el pase sale igual, sin franja
+async function franja(paquete: string) {
+  const nombre = FRANJAS.find(([re]) => re.test(paquete))?.[1] || "general";
+  return (await bajarFranja(nombre)) || (nombre !== "general" ? await bajarFranja("general") : null) || {};
+}
+const ESTADO_RES: Record<string, string> = { pendiente: "PENDIENTE", confirmada: "CONFIRMADA", cancelada: "CANCELADA" };
+
 async function crearPase(r: Reserva) {
   const dur = await duracion(r);
   const ini = minDe(r.hora);
@@ -145,22 +250,27 @@ async function crearPase(r: Reserva) {
     expirationDate: fechaISO(r.fecha, ini + (dur || 60) + 120),
     voided: r.estado === "cancelada",
     sharingProhibited: true,
+    ...ubicacion(`Ya llegaste a KRSH. Presenta tu QR (${codigo(r.id)}) en recepción.`),
     barcodes: [{ format: "PKBarcodeFormatQR", message: codigo(r.id), messageEncoding: "iso-8859-1", altText: codigo(r.id) }],
     eventTicket: {
-      headerFields: [{ key: "dia", label: "DÍA", value: fechaCorta(r.fecha) }],
+      headerFields: [
+        { key: "estado", label: "ESTADO", value: ESTADO_RES[r.estado] || r.estado.toUpperCase() },
+        { key: "dia", label: "DÍA", value: fechaCorta(r.fecha), textAlignment: "PKTextAlignmentRight" },
+      ],
       primaryFields: [{ key: "paquete", label: "PAQUETE", value: r.paquetes?.nombre || "Sesión" }],
+      // Con franja, Apple muestra máximo 4 datos entre estas dos filas
       secondaryFields: [
         { key: "hora", label: "HORA", value: dur ? `${r.hora} – ${hhmm(ini + dur)}` : r.hora },
         { key: "llega", label: "LLEGA A LAS", value: hhmm(ini - 15), textAlignment: "PKTextAlignmentRight" },
       ],
       auxiliaryFields: [
-        { key: "duracion", label: "DURACIÓN", value: dur ? `${dur} min` : "—" },
-        { key: "personas", label: "PERSONAS", value: String(r.personas) },
+        { key: "nombre_f", label: "A NOMBRE DE", value: `${(r.nombre || "").split(" ")[0] || "—"}${r.personas > 1 ? ` · ${r.personas} personas` : ""}` },
         { key: "total", label: "TOTAL", value: dinero(r.total), textAlignment: "PKTextAlignmentRight" },
       ],
       backFields: [
         { key: "codigo", label: "Código", value: codigo(r.id) },
         { key: "nombre", label: "A nombre de", value: r.nombre || "" },
+        { key: "detalle", label: "Duración y personas", value: `${dur ? `${dur} min` : "—"} · ${r.personas} ${r.personas === 1 ? "persona" : "personas"}` },
         ...((r.acompanantes || []).length ? [{ key: "con", label: "Acompañantes", value: (r.acompanantes || []).join(", ") }] : []),
         ...(extras ? [{ key: "extras", label: "Extras", value: extras }] : []),
         { key: "llegada", label: "Llega 15 minutos antes", value: `Tu hora es a las ${r.hora}. Llega a las ${hhmm(ini - 15)} para tu registro y equipo. Si llegas tarde, el tiempo se descuenta de tu sesión.` },
@@ -169,14 +279,7 @@ async function crearPase(r: Reserva) {
       ],
     },
   };
-  const archivos: Record<string, Uint8Array> = { "pass.json": strToU8(JSON.stringify(pase)) };
-  for (const [k, v] of Object.entries(IMG)) archivos[k] = b64(v);
-  const manifest: Record<string, string> = {};
-  for (const [k, v] of Object.entries(archivos)) manifest[k] = sha1(v);
-  const manifestTxt = JSON.stringify(manifest);
-  archivos["manifest.json"] = strToU8(manifestTxt);
-  archivos["signature"] = firmar(manifestTxt, await wwdr());
-  return zipSync(archivos, { level: 6 });
+  return empacar(pase, await franja(r.paquetes?.nombre || ""));
 }
 
 function pagina(titulo: string, texto: string, status = 200) {
@@ -196,6 +299,18 @@ Deno.serve(async (req) => {
   try {
     const token = u.searchParams.get("t") || (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const id = Number(u.searchParams.get("id"));
+    // Tarjeta de membresía: ?membresia=1&t=<sesión>
+    if (token && u.searchParams.has("membresia")) {
+      const { data: quien, error } = await sb.auth.getUser(token);
+      if (error || !quien?.user) return pagina("Tu sesión expiró", "Abre la app de KRSH y vuelve a intentarlo.", 401);
+      const { data: m } = await sb.from("membresias")
+        .select("id,user_id,plan_id,config,estado,periodo_fin,renovacion_auto,accesos_ciclo")
+        .eq("user_id", quien.user.id).in("estado", ["active", "past_due", "suspended", "pending_payment"])
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!m) return pagina("No tienes membresía", "Cuando contrates una, podrás guardarla en Apple Wallet.", 404);
+      const zip = await crearMembresia(m as Membresia, String(quien.user.user_metadata?.nombre || ""));
+      return new Response(zip, { headers: { ...CORS, "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": `attachment; filename="KRSH-membresia.pkpass"`, "Cache-Control": "no-store" } });
+    }
     if (!token || !id) return pagina("Falta información", "Vuelve a la app y toca otra vez Agregar a Apple Wallet.", 400);
     const { data: quien, error } = await sb.auth.getUser(token);
     if (error || !quien?.user) return pagina("Tu sesión expiró", "Abre la app de KRSH y toca otra vez Agregar a Apple Wallet.", 401);

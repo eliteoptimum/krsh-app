@@ -21,7 +21,9 @@ const WALLET_URL = SUPABASE_URL + "/functions/v1/wallet-pase";
 // =====================================================
 
 import { conFotos } from "./fotos-paquetes.js";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { createClient } from "./vendor/supabase.js";
+import { esNativo, vibrar, permisoPush, tokenPush, apagarPush, alTocarAviso, alAbrirEnlace, alVolver, walletDisponible, agregarAWallet, agregarACalendario, guardarWidget, actividadEnVivo, accionSiri, alAccionSiri } from "./vendor/nativo.js";
+import { urlSitio } from "./sitio.js";
 import { personajeSVG, IDEAS, CATEGORIAS, PERSONAJE_BASE, TIENDA, nombreArticulo, PIELES } from "./personaje.js";
 import { TEMPORADA, PASE, DISFRACES, DISFRAZ_SEMANA, SEMANAS, MONEDAS_RETO, ITEMS_TEMPORADA, comoSeGana, LOGROS_TEMPORADA } from "./temporada.js";
 import { REGLAMENTO_INTRO, REGLAMENTO_FINAL, reglamentoHTML } from "./reglamento.js";
@@ -67,6 +69,7 @@ function toast(texto, tipo = "") {
   const t = $("#toast");
   t.textContent = texto;
   t.className = "toast ver " + tipo;
+  if (tipo === "mal") vibrar("error");
   clearTimeout(toast.t);
   toast.t = setTimeout(() => (t.className = "toast"), 3200);
 }
@@ -262,6 +265,7 @@ function ir(tab, suave = true) {
   if (i < 0) return;
   if (pantallasAbiertas().length) cerrarTodo();
   const cambia = tab !== tabActual;
+  if (cambia) vibrar("seleccion");
   lente.classList.add("salto");
   clearTimeout(ir.t); ir.t = setTimeout(() => lente.classList.remove("salto"), 420);
   paneles.scrollTo({ left: i * paneles.clientWidth, behavior: "instant" });
@@ -1567,7 +1571,7 @@ function pintarPerfil() {
     <div class="grupo">
       ${fila("amigos", "personas", "Mis amigos", solicitudesNuevas().length ? `<span class="sol-pend">${solicitudesNuevas().length === 1 ? "1 solicitud nueva" : `${solicitudesNuevas().length} solicitudes nuevas`}</span>` : "Tus amigos y con quién has venido a romper")}
     </div>
-    ${E.esAdmin ? `<p class="grupo-tit">Staff</p>
+    ${E.esAdmin && !esNativo ? `<p class="grupo-tit">Staff</p>
     <div class="grupo">
       <a class="fila-opt" href="admin.html" data-reemplazar style="text-decoration:none;color:inherit"><span class="fo-ic">${ic("qr")}</span><span class="fo-t">Panel de staff<small>Escanear QR, salas y cobros</small></span>${ic("flecha")}</a>
     </div>` : ""}
@@ -1576,6 +1580,7 @@ function pintarPerfil() {
       ${fila("terminos", "documento", "Términos y condiciones")}
       ${fila("reglas", "escudo", "Reglamento y seguridad")}
       ${fila("conoce", "mundo", "Conoce KRSH")}
+      <a class="fila-opt" href="privacidad.html" style="text-decoration:none;color:inherit"><span class="fo-ic">${ic("candado")}</span><span class="fo-t">Aviso de privacidad<small>Qué datos usamos y cómo borrarlos</small></span>${ic("flecha")}</a>
     </div>
     <button class="btn-salir" id="btn-salir">${ic("salir")}Cerrar sesión</button>`;
 }
@@ -1592,7 +1597,7 @@ async function codigoAmigo() {
   if (error || !data) throw error || new Error("sin código");
   return (miCodigo = data);
 }
-const enlaceAmigo = (c) => `${location.origin}${location.pathname.replace(/[^/]*$/, "")}app.html?amigo=${c}`;
+const enlaceAmigo = (c) => urlSitio(`app.html?amigo=${c}`);
 const textoInvita = () => `Agrégame como amigo en KRSH Rage Room y vamos a romper cosas juntos:`;
 // QR con cuadritos redondeados (se lee bien con cualquier cámara), esquinas redondeadas y hueco al centro para el personaje
 async function qrSVG(texto) {
@@ -1691,6 +1696,22 @@ async function refrescarAmigos() {
   pintarAvisos();
   pintarPerfil();
 }
+// App de iPhone: un enlace de KRSH (ej. invitación de amigo) abre la app directo
+alAbrirEnlace((u) => {
+  // krsh://reservar (widget y Actividad en Vivo)
+  if (u.protocol === "krsh:") { if (E.user && TABS.includes(u.host)) ir(u.host); return; }
+  const c = u.searchParams.get("amigo");
+  if (!c) return;
+  amigoPendiente = c;
+  try { localStorage.setItem("krsh-amigo", c); } catch {}
+  if (E.user) agregarPendiente();
+});
+// App de iPhone: al tocar una notificación, abrimos la pestaña que corresponde
+alTocarAviso((d) => {
+  if (!E.user) return;
+  const tag = String(d.tag || "");
+  ir(/^(reserva|recordatorio)/.test(tag) ? "reservar" : /^sol-/.test(tag) ? "perfil" : "avisos");
+});
 async function agregarPendiente() {
   let c = amigoPendiente;
   try { c = c || localStorage.getItem("krsh-amigo"); localStorage.removeItem("krsh-amigo"); } catch {}
@@ -1904,6 +1925,7 @@ async function probarPush(btn) {
   if (r.status === 404) return decir(false, "La función enviar-push no está subida", "Supabase → Edge Functions → crea una función llamada exactamente enviar-push y pega el archivo index.ts nuevo.", tec);
   if (r.status === 401) return decir(false, "La clave secreta no coincide", "En Supabase → Edge Functions → enviar-push → apaga Verify JWT. Y revisa que el Secret KRSH_SECRETO sea igual al de las instrucciones.", tec);
   if (r.status === 400 && /tipo desconocido/.test(txt)) return decir(false, "La función enviar-push es la versión vieja", "Vuelve a pegar el index.ts nuevo en Supabase → Edge Functions → enviar-push → Deploy.", tec);
+  if (/FALTAN_APNS/.test(txt)) return decir(false, "Faltan las claves de Apple Push", "Supabase → Edge Functions → Secrets: agrega APNS_KEY, APNS_KEY_ID y APNS_TEAM_ID (vienen en la guía de la App Store).", tec);
   if (/FALTAN_VAPID/.test(txt)) return decir(false, "Faltan las claves VAPID", "Supabase → Edge Functions → Secrets: agrega VAPID_PUBLICA y VAPID_PRIVADA (vienen en las instrucciones).", tec);
   if (r.status !== 200) return decir(false, "La función tuvo un error", "Mándale captura a Claude.", tec);
   let j = {}; try { j = JSON.parse(txt); } catch {}
@@ -1950,7 +1972,7 @@ const enInicio = () => window.matchMedia?.("(display-mode: standalone)").matches
 const pushPosible = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let swReg = null;
 async function registrarSW() {
-  if (!("serviceWorker" in navigator)) return null;
+  if (esNativo || !("serviceWorker" in navigator)) return null;
   try { swReg = await navigator.serviceWorker.register("sw.js"); return swReg; } catch { return null; }
 }
 registrarSW();
@@ -1960,7 +1982,15 @@ async function suscripcionActual() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 // "on" = activadas en este celular · "off" = no · "bloqueado" = las negó en Ajustes · "instalar" = falta agregar a inicio · "no" = este navegador no puede
+// En la app de iPhone se usan las notificaciones de Apple (APNs), no las de Safari
+const PUSH_NATIVO = "krsh-push-nativo";
+const tokenGuardado = () => { try { return localStorage.getItem(PUSH_NATIVO) || ""; } catch { return ""; } };
 async function estadoPush() {
+  if (esNativo) {
+    const p = await permisoPush().catch(() => "prompt");
+    if (p === "denied") return "bloqueado";
+    return p === "granted" && tokenGuardado() ? "on" : "off";
+  }
   if (!pushPosible()) return esIOS && !enInicio() ? "instalar" : "no";
   if (Notification.permission === "denied") return "bloqueado";
   try { return (await suscripcionActual()) && Notification.permission === "granted" ? "on" : "off"; } catch { return "off"; }
@@ -1979,6 +2009,14 @@ function mismaClave(sub) {
   } catch { return true; }
 }
 async function activarPush({ nueva = false } = {}) {
+  if (esNativo) {
+    const token = await tokenPush();
+    // "apns:" marca que es un iPhone con la app; la función enviar-push lo manda por Apple Push
+    const { error } = await sb.rpc("guardar_suscripcion", { p_endpoint: "apns:" + token, p_p256dh: "apns", p_auth: "produccion", p_prefs: notif() });
+    if (error) throw error;
+    try { localStorage.setItem(PUSH_NATIVO, token); } catch {}
+    return "apns:" + token;
+  }
   if (!pushPosible()) throw new Error(esIOS ? "INSTALAR" : "NO_SOPORTA");
   const permiso = await Notification.requestPermission();
   if (permiso !== "granted") throw new Error("SIN_PERMISO");
@@ -1993,6 +2031,13 @@ async function activarPush({ nueva = false } = {}) {
   return j.endpoint;
 }
 async function desactivarPush() {
+  if (esNativo) {
+    const t = tokenGuardado();
+    if (t) await sb.rpc("quitar_suscripcion", { p_endpoint: "apns:" + t });
+    try { localStorage.removeItem(PUSH_NATIVO); } catch {}
+    await apagarPush();
+    return;
+  }
   const sub = await suscripcionActual();
   if (!sub) return;
   await sb.rpc("quitar_suscripcion", { p_endpoint: sub.endpoint });
@@ -2003,11 +2048,13 @@ function errorPush(e) {
   if (m === "INSTALAR") return "Primero agrega KRSH a tu pantalla de inicio.";
   if (m === "SIN_PERMISO") return "No diste permiso. Puedes activarlo en Ajustes del iPhone → Notificaciones → KRSH.";
   if (m === "NO_SOPORTA") return "Este navegador no puede recibir notificaciones.";
+  if (m === "SIN_RESPUESTA" || m === "REGISTRO") return "Apple no respondió. Revisa tu conexión e intenta de nuevo.";
   return "No se pudieron activar. Intenta de nuevo.";
 }
 // Si cambió de cuenta en este celular, el celular pasa a la cuenta nueva
 async function sincronizarPush() {
   try {
+    if (esNativo) { if (tokenGuardado() && (await permisoPush()) === "granted") await activarPush(); return; }
     if (pushPosible() && Notification.permission === "granted" && (await suscripcionActual())) await activarPush();
   } catch {}
 }
@@ -2018,14 +2065,50 @@ async function sincronizarPush() {
 let walletListo = false;
 async function revisarWallet() {
   if (!esApple) return;
+  if (esNativo && !(await walletDisponible())) return;
   try {
     const r = await fetch(WALLET_URL + "?estado=1", { cache: "no-store" });
     walletListo = r.ok && (await r.json()).listo === true;
   } catch { walletListo = false; }
   if (walletListo && E.user) pintarMis();
 }
-const botonWallet = (r) => walletListo && r.estado !== "cancelada"
-  ? `<button type="button" class="btn-wallet" data-wallet="${r.id}">${ic("wallet")}<span><small>Agregar a</small>Apple Wallet</span></button>` : "";
+const botonWallet = (r) => (walletListo && r.estado !== "cancelada"
+  ? `<button type="button" class="btn-wallet" data-wallet="${r.id}">${ic("wallet")}<span><small>Agregar a</small>Apple Wallet</span></button>` : "") + botonCalendario(r);
+// Agregar la reserva al Calendario del iPhone (solo en la app)
+const botonCalendario = (r) => esNativo && r.estado !== "cancelada" && !terminada(r)
+  ? `<button type="button" class="cta gris" data-calendario="${r.id}" style="margin-top:10px">${ic("calendario")}Agregar al calendario</button>` : "";
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-calendario]");
+  if (!b) return;
+  const r = E.mias.find((x) => String(x.id) === b.dataset.calendario);
+  if (!r) return;
+  const inicio = new Date(`${r.fecha}T${r.hora.padStart(5, "0")}:00`);
+  const fin = new Date(inicio.getTime() + MINUTOS_SESION * 60000);
+  try {
+    await agregarACalendario({
+      titulo: `KRSH · ${paquete(r.paquete_id)?.nombre || "Sesión"}`,
+      inicio, fin,
+      lugar: "KRSH Rage Room",
+      notas: `Código ${codigo(r)}. Llega 15 minutos antes (${hhmm(minDe(r.hora) - 15)}) y presenta tu QR en recepción.`,
+    });
+    vibrar("exito");
+  } catch (err) { if (!/CANCEL/i.test(String(err?.message || err))) toast("No se pudo agregar al calendario", "mal"); }
+});
+// Tarjeta de membresía en Apple Wallet (solo en la app). Si ya estaba, se reemplaza con los accesos al día.
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-wallet-mem]");
+  if (!b) return;
+  const { data } = await sb.auth.getSession();
+  const t = data?.session?.access_token;
+  if (!t) { toast("Vuelve a entrar a tu cuenta", "mal"); return; }
+  b.classList.add("cargando");
+  try {
+    const r = await agregarAWallet(`${WALLET_URL}?membresia=1&t=${encodeURIComponent(t)}`);
+    vibrar("exito");
+    if (r?.yaEstaba) toast("Tu tarjeta en Wallet ya está al día");
+  } catch { toast("No se pudo agregar a Wallet. Intenta de nuevo.", "mal"); }
+  b.classList.remove("cargando");
+});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-wallet]");
   if (!b) return;
@@ -2034,6 +2117,15 @@ document.addEventListener("click", async (e) => {
   const t = data?.session?.access_token;
   b.classList.remove("cargando");
   if (!t) { toast("Vuelve a entrar a tu cuenta", "mal"); return; }
+  const url = `${WALLET_URL}?id=${encodeURIComponent(b.dataset.wallet)}&t=${encodeURIComponent(t)}`;
+  // En la app: se agrega sin salir (ventana de Wallet de Apple)
+  if (esNativo) {
+    b.classList.add("cargando");
+    try { await agregarAWallet(url); vibrar("exito"); }
+    catch { toast("No se pudo agregar a Wallet. Intenta de nuevo.", "mal"); }
+    b.classList.remove("cargando");
+    return;
+  }
   // Safari abre el pase y muestra "Agregar" (Wallet)
   const a = document.createElement("a");
   a.href = `${WALLET_URL}?id=${encodeURIComponent(b.dataset.wallet)}&t=${encodeURIComponent(t)}`;
@@ -2192,7 +2284,7 @@ function pantallaMiembro(m) {
   const q = m.config, [txtEstado, claseEstado] = ESTADO_MEM[m.estado];
   const total = Number(m.total) || q.accesos_total, disp = Number(m.disponibles) || 0, usados = Number(m.usados) || 0;
   const aviso = {
-    pending_payment: ["esp", "reloj", "Falta confirmar tu pago", `Paga ${dinero(m.precio)} en recepción y el staff la activa al momento. Muy pronto también con Mercado Pago o Apple Pay.`],
+    pending_payment: ["esp", "reloj", "Falta confirmar tu pago", `Paga ${dinero(m.precio)} en recepción y el staff la activa al momento.${esNativo ? "" : " Muy pronto también con Mercado Pago o Apple Pay."}`],
     past_due: ["mal", "alarma", "No hemos recibido tu pago", `No tienes accesos nuevos hasta que se confirme. Tus beneficios se pausan el ${fechaMem(m.gracia_hasta)}.`],
     suspended: ["mal", "alarma", "Tu membresía está en pausa", "Acércate a recepción para más información."],
     canceled: ["gris", "calendario", "Cancelaste tu membresía", `Ya no se te cobrará. Puedes usar tus accesos hasta el ${fechaMem(m.periodo_fin)}.`],
@@ -2200,6 +2292,7 @@ function pantallaMiembro(m) {
   const usos = (m.usos || []).slice(0, 8), pagos = (m.pagos || []).slice(0, 8);
   return `
     ${aviso ? `<div class="mem-aviso ${aviso[0]}">${ic(aviso[1])}<span><b>${aviso[2]}</b>${aviso[3]}</span></div>` : ""}
+    ${walletListo && esNativo ? `<button type="button" class="btn-wallet" data-wallet-mem="1" style="margin:12px 0">${ic("wallet")}<span><small>Agregar a</small>Apple Wallet</span></button>` : ""}
     ${m.estado === "canceled" ? `<div class="reactivar">
       <span class="ra-ic">${ic("corona")}</span>
       <b class="anton">¿Sigues rompiendo el próximo mes?</b>
@@ -2332,8 +2425,8 @@ function hojaPago(q) {
   abrirHoja(`
     <h3 class="anton hoja-tit">¿Cómo quieres pagar?</h3>
     <p class="muted" style="margin:4px 2px 14px">${esc(q.nombre)} · ${dinero(q.precio)} al mes</p>
-    <button type="button" class="pago-op" disabled><span class="pago-logo mp">mercado<br>pago</span><span><b>Mercado Pago</b><small>Tarjeta de crédito o débito</small></span><span class="pronto">Próximamente</span></button>
-    <button type="button" class="pago-op" disabled><span class="pago-logo ap"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></svg>Pay</span><span><b>Apple Pay</b><small>Con tu iPhone</small></span><span class="pronto">Próximamente</span></button>
+    ${esNativo ? "" : `<button type="button" class="pago-op" disabled><span class="pago-logo mp">mercado<br>pago</span><span><b>Mercado Pago</b><small>Tarjeta de crédito o débito</small></span><span class="pronto">Próximamente</span></button>
+    <button type="button" class="pago-op" disabled><span class="pago-logo ap"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></svg>Pay</span><span><b>Apple Pay</b><small>Con tu iPhone</small></span><span class="pronto">Próximamente</span></button>`}
     <button type="button" class="pago-op activo" id="pagar-recepcion"><span class="pago-logo rec">${ic("tarjeta")}</span><span><b>Pagar en recepción</b><small>Efectivo, tarjeta o transferencia. Se activa al pagar.</small></span>${ic("flecha")}</button>
     <p class="muted chico" style="margin:10px 4px 0;line-height:1.5">Tu membresía se activa solo cuando el pago se confirma. No se te cobra nada desde aquí todavía.</p>`, (h) => {
     $("#pagar-recepcion", h).addEventListener("click", async (ev) => {
@@ -2746,7 +2839,7 @@ const PANTALLAS = {
       const { r, nuevo } = boletoVer;
       const p = paquete(r.paquete_id);
       return `
-      ${nuevo ? `<div class="listo"><span class="listo-ic">${ic("check")}</span><h3 class="anton">¡Listo!</h3><p>Se ha reservado tu lugar.</p></div>` : ""}
+      ${nuevo ? (vibrar("exito"), "") : ""}${nuevo ? `<div class="listo"><span class="listo-ic">${ic("check")}</span><h3 class="anton">¡Listo!</h3><p>Se ha reservado tu lugar.</p></div>` : ""}
       <div class="qr-card">
         <div class="qr qr-xl" id="qr-boleto"><span class="cod">${codigo(r)}</span></div>
         <b class="qr-cod">${codigo(r)}</b>
@@ -3001,7 +3094,7 @@ const PANTALLAS = {
       <h4>5. Seguridad</h4><p>Debes seguir las reglas de seguridad y las indicaciones del staff. Si no, la sesión puede terminar sin reembolso.</p>
       <h4>6. Daños</h4><p>Solo se rompen los objetos del cuarto. Los daños a paredes, puertas, cámaras o equipo se cobran aparte.</p>
       <h4>7. Fotos y video</h4><p>Solo tomamos fotos o video de tu sesión si tú lo pides o das permiso.</p>
-      <h4>8. Tus datos</h4><p>Usamos tus datos solo para tus reservas y avisos de la app. Puedes borrar tu cuenta cuando quieras en Configuración → Eliminar cuenta.</p>
+      <h4>8. Tus datos</h4><p>Usamos tus datos solo para tus reservas y avisos de la app. Puedes borrar tu cuenta cuando quieras en Configuración → Eliminar cuenta.</p> <p><a href="privacidad.html" style="color:inherit;text-decoration:underline">Lee el aviso de privacidad completo</a>.</p>
     </div>`,
   },
 
@@ -3396,6 +3489,7 @@ async function versionEnServidor() {
   } catch { return null; }
 }
 async function revisarActualizacion() {
+  if (esNativo) return; // en la app de iPhone las versiones llegan por la App Store
   const v = await versionEnServidor();
   if (!v) return;
   if (!versionCargada) { versionCargada = v; return; }
@@ -3431,7 +3525,77 @@ function pintarTodo() {
   pintarLogros();
   pintarAvisos();
   pintarPerfil();
+  actualizarNativo();
 }
+
+// =====================================================
+//  APP DE IPHONE: widget, Siri y Actividad en Vivo
+//  Le pasa al iPhone la próxima reserva, el nivel y la racha.
+// =====================================================
+const inicioDe = (r) => new Date(`${r.fecha}T${r.hora.padStart(5, "0")}:00`);
+// v2.1.1 · Widget "Mi personaje": foto PNG del personaje (240 px).
+// Solo se dibuja y se manda cuando cambias tu personaje.
+const NIVELES_EN = ["Rookie", "Plate smasher", "Destroyer", "Demolisher", "Hurricane", "Apocalypse", "Legend"];
+let fotoWidget = { clave: null, png: null, enviada: null };
+async function fotoPersonaje() {
+  const pj = meta().personaje;
+  if (!pj) return null;
+  const clave = JSON.stringify(pj);
+  if (fotoWidget.clave === clave) return fotoWidget.png;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(personajeSVG(pj).replace("<svg ", '<svg width="240" height="240" '));
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = c.height = 240;
+  c.getContext("2d").drawImage(img, 0, 0, 240, 240);
+  fotoWidget = { ...fotoWidget, clave, png: c.toDataURL("image/png") };
+  return fotoWidget.png;
+}
+function actualizarNativo() {
+  if (!esNativo || !E.user) return;
+  clearTimeout(actualizarNativo.t);
+  actualizarNativo.t = setTimeout(async () => {
+    try {
+      const png = await fotoPersonaje().catch(() => null);
+      const mandarFoto = png && fotoWidget.enviada !== fotoWidget.clave;
+      const r = proximas()[0];
+      const L = calcularLogros();
+      const ini = r ? inicioDe(r) : null;
+      const fin = r ? new Date(ini.getTime() + Math.max(15, Number(duracion(r).total) || MINUTOS_SESION) * 60000) : null;
+      const nombrePaq = r ? paquete(r.paquete_id)?.nombre || "Sesión" : "";
+      guardarWidget({
+        nombre: meta().nombre?.split(" ")[0] || "",
+        idioma: idiomaActual(),
+        proxima: r ? { codigo: codigo(r), paquete: nombrePaq, inicio: ini.getTime() / 1000, fin: fin.getTime() / 1000, personas: Number(r.personas) || 1 } : null,
+        nivel: L.nivel,
+        nombreNivel: NIVELES[L.nivel]?.[1] || null,
+        racha: L.racha || 0,
+        monedas: misMonedas(),
+        actualizado: Date.now() / 1000,
+        nombreNivelEn: NIVELES_EN[L.nivel] || null,
+        xp: L.xp,
+        xpMin: NIVELES[L.nivel]?.[0] ?? 0,
+        xpSig: NIVELES[L.nivel + 1]?.[0] ?? null,
+        ...(mandarFoto ? { avatar: png } : {}),
+      });
+      if (mandarFoto) fotoWidget.enviada = fotoWidget.clave;
+      // Actividad en Vivo: desde 4 horas antes hasta que termina la sesión
+      const ahora = Date.now();
+      if (r && ini.getTime() - ahora < 4 * 3600000 && fin.getTime() > ahora) {
+        actividadEnVivo({ codigo: codigo(r), paquete: nombrePaq, personas: Number(r.personas) || 1, inicio: ini.getTime(), fin: fin.getTime(), enIngles: idiomaActual() === "en" });
+      } else {
+        actividadEnVivo(null);
+      }
+    } catch (e) { console.warn("nativo", e); }
+  }, 300);
+}
+// Siri: "Reservar en KRSH" / "Mis logros en KRSH"
+function hacerAccionSiri(a) {
+  if (!E.user || !a) return;
+  if (a === "reservar" || a === "logros") ir(a);
+}
+alAccionSiri(hacerAccionSiri);
+alVolver(async () => { actualizarNativo(); hacerAccionSiri(await accionSiri()); });
 let timerVivo = null;
 function arrancarEnVivo() {
   clearInterval(timerVivo);
@@ -3483,7 +3647,7 @@ $("#form-registro").addEventListener("submit", async (e) => {
   const { data, error } = await sb.auth.signUp({
     email: f.email.value.trim(),
     password: f.password.value,
-    options: { data: datos, emailRedirectTo: location.origin + location.pathname },
+    options: { data: datos, emailRedirectTo: urlSitio("app.html") },
   });
   if (error) { console.error(error); msg(authMsg, errorEnEspanol(error), "mal"); return; }
   if (!data.session) msg(authMsg, "¡Cuenta creada! Revisa tu correo para confirmarla y luego entra.", "ok");
@@ -3520,6 +3684,7 @@ async function entrarALaApp(user) {
   arrancarEnVivo();
   sincronizarPush();
   revisarWallet();
+  accionSiri().then((a) => setTimeout(() => hacerAccionSiri(a), 400));
 }
 // Si vienen de la página (tocaron Reservar en un plan o en un horario), abrimos Reservar con eso elegido
 function abrirDesdeLaPagina() {

@@ -7,6 +7,10 @@
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0b0c">
   <script>
+    // App de iPhone (Capacitor): marca la página para ocultar lo que solo es de la web
+    if ((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || location.protocol === "capacitor:") document.documentElement.classList.add("nativo");
+  </script>
+  <script>
     // Tema: "auto" (como el celular), "claro" u "oscuro". Se guarda en este celular.
     (function () {
       var m = window.matchMedia("(prefers-color-scheme: light)");
@@ -77,8 +81,9 @@
     </form>
 
     <p id="auth-msg" class="msg" role="status"></p>
-    <a href="index.html" class="link-suave">Volver a la página</a>
-    <a href="admin.html" class="link-staff"><svg><use href="#x-candado"/></svg>Entrar como administrador</a>
+    <a href="privacidad.html" class="link-suave">Aviso de privacidad</a>
+    <a href="index.html" class="link-suave solo-web">Volver a la página</a>
+    <a href="admin.html" class="link-staff solo-web"><svg><use href="#x-candado"/></svg>Entrar como administrador</a>
   </section>
 
   <!-- ===== LA APP ===== -->

@@ -1563,3 +1563,6 @@ html[data-tema="claro"] .nav.flota .lente { background: rgba(255,210,0,.26) !imp
 html[data-tema="claro"] .nav button, html[data-tema="claro"] .nav.flota button { color: #6b6b74; }
 html[data-tema="claro"] .nav button.on, html[data-tema="claro"] .nav.flota button.cerca { color: #9a7a00; }
 html[data-tema="claro"] .nav button.on .nav-pj { box-shadow: 0 0 0 2px #e0b400, 0 0 12px 2px rgba(255,46,58,.35); }
+
+/* App de iPhone: se oculta lo que solo aplica en la web (staff, volver a la página) */
+.nativo .solo-web { display: none !important; }
