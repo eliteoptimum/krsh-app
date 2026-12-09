@@ -13,9 +13,10 @@
 --  Qué hace:
 --   - Confirma el correo (Apple no puede abrir el correo de confirmación).
 --   - Completa nombre, teléfono y fecha de nacimiento si faltan.
---   - Le crea una reserva CONFIRMADA de First Break dentro de 30 días a las 18:00
+--   - Le crea una reserva CONFIRMADA de First Break dentro de 30 días a las 18:00 (nunca en lunes)
 --     (si ya tiene una reserva próxima, no crea otra).
 --  Se puede correr las veces que quiera. Si la reserva ya pasó, córralo otra vez.
+--  Cuando Apple apruebe la app, cancele esa reserva en el panel: ocupa una sala real.
 -- =====================================================
 do $$
 declare
@@ -25,6 +26,8 @@ declare
   v_nombre  text;
   v_tel     text;
   v_res     bigint;
+  -- 30 días adelante; si cae en lunes (cerrado), se pasa al martes
+  v_fecha   date := current_date + 30 + (case when extract(isodow from current_date + 30) = 1 then 1 else 0 end);
 begin
   select * into v_user from auth.users where lower(email) = lower(trim(v_correo));
   if not found then
@@ -52,9 +55,9 @@ begin
       select id into v_paquete from public.paquetes where activo order by orden nulls last, id limit 1;
     end if;
     insert into public.reservas (nombre, telefono, email, paquete_id, fecha, hora, personas, estado, user_id, comentarios)
-    values (v_nombre, v_tel, v_user.email, v_paquete, current_date + 30, '18:00', 1, 'confirmada', v_user.id, 'Cuenta de prueba para Apple (App Review)')
+    values (v_nombre, v_tel, v_user.email, v_paquete, v_fecha, '18:00', 1, 'confirmada', v_user.id, 'Cuenta de prueba para Apple (App Review)')
     returning id into v_res;
-    raise notice 'Reserva % creada para % el % a las 18:00.', v_res, v_correo, current_date + 30;
+    raise notice 'Reserva % creada para % el % a las 18:00.', v_res, v_correo, v_fecha;
   end if;
 end $$;
 
