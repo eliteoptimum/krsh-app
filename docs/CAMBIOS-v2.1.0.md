@@ -28,7 +28,7 @@
 
 ### Aviso de privacidad
 - Página nueva `privacidad.html` (español e inglés, con el estilo de KRSH), enlazada desde el inicio de sesión, Configuración y el reglamento.
-- Datos del responsable: Gianmarco Delgado Comoeán (X Fitness Gym), correo y teléfono.
+- Datos del responsable: Gianmarco Delgado Compeán (X Fitness Gym), correo y teléfono.
 
 ### Funciones de Supabase
 - `enviar-push` versión 6: manda también a iPhone por Apple Push. La web sigue igual.
