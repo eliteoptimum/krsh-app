@@ -96,18 +96,7 @@ public class KrshNativoPlugin: CAPPlugin, CAPBridgedPlugin, EKEventEditViewDeleg
     // ---------- Widget y Siri: la app deja aquí la próxima reserva, nivel y racha ----------
     @objc func guardarWidget(_ call: CAPPluginCall) {
         // Llega como texto JSON (ver KrshDatos en Compartido/KrshCompartido.swift)
-        guard var texto = call.getString("json"), texto.count < 600_000 else { call.reject("DATOS_INVALIDOS"); return }
-        // v2.1.1 · Si trae la foto del personaje ("avatar": "data:image/png;base64,..."),
-        // se guarda como archivo aparte y se quita del texto.
-        if let d = texto.data(using: .utf8), var obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
-            if let foto = obj["avatar"] as? String {
-                let b64 = foto.components(separatedBy: ",").last ?? ""
-                if let png = Data(base64Encoded: b64), png.count < 450_000 { KrshCompartido.guardarAvatar(png) }
-                obj.removeValue(forKey: "avatar")
-                if let limpio = try? JSONSerialization.data(withJSONObject: obj), let t = String(data: limpio, encoding: .utf8) { texto = t }
-            }
-        }
-        guard texto.count < 20000 else { call.reject("DATOS_INVALIDOS"); return }
+        guard let texto = call.getString("json"), texto.count < 20000 else { call.reject("DATOS_INVALIDOS"); return }
         KrshCompartido.defaults?.set(texto, forKey: KrshCompartido.clave)
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()

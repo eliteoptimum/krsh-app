@@ -29,3 +29,10 @@
 
 - **20 monedas de bienvenida:** cada cuenta nueva recibe 20 monedas KRSH al registrarse (`supabase/sql/15-monedas-bienvenida.sql`, trigger en `auth.users`). En la app salen como "Recibiste 20 monedas KRSH · Bienvenida a KRSH". Las cuentas que ya existían no reciben nada.
 - **SQL nuevo:** `15-monedas-bienvenida.sql` (correr una vez).
+
+---
+
+# KRSH v2.1.3 · 9 de diciembre de 2026
+
+- **Se quitó el widget "Mi personaje"** (a petición de Hanul). El proyecto de iPhone queda igual que en la 2.1.0 (widget "Próxima sesión", Actividad en Vivo y Siri siguen igual).
+- Se conserva todo lo demás: 20 monedas de bienvenida, capturas de App Store y cuenta de prueba para Apple.

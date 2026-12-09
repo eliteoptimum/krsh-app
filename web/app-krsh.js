@@ -3533,31 +3533,11 @@ function pintarTodo() {
 //  Le pasa al iPhone la próxima reserva, el nivel y la racha.
 // =====================================================
 const inicioDe = (r) => new Date(`${r.fecha}T${r.hora.padStart(5, "0")}:00`);
-// v2.1.1 · Widget "Mi personaje": foto PNG del personaje (240 px).
-// Solo se dibuja y se manda cuando cambias tu personaje.
-const NIVELES_EN = ["Rookie", "Plate smasher", "Destroyer", "Demolisher", "Hurricane", "Apocalypse", "Legend"];
-let fotoWidget = { clave: null, png: null, enviada: null };
-async function fotoPersonaje() {
-  const pj = meta().personaje;
-  if (!pj) return null;
-  const clave = JSON.stringify(pj);
-  if (fotoWidget.clave === clave) return fotoWidget.png;
-  const img = new Image();
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(personajeSVG(pj).replace("<svg ", '<svg width="240" height="240" '));
-  await img.decode();
-  const c = document.createElement("canvas");
-  c.width = c.height = 240;
-  c.getContext("2d").drawImage(img, 0, 0, 240, 240);
-  fotoWidget = { ...fotoWidget, clave, png: c.toDataURL("image/png") };
-  return fotoWidget.png;
-}
 function actualizarNativo() {
   if (!esNativo || !E.user) return;
   clearTimeout(actualizarNativo.t);
-  actualizarNativo.t = setTimeout(async () => {
+  actualizarNativo.t = setTimeout(() => {
     try {
-      const png = await fotoPersonaje().catch(() => null);
-      const mandarFoto = png && fotoWidget.enviada !== fotoWidget.clave;
       const r = proximas()[0];
       const L = calcularLogros();
       const ini = r ? inicioDe(r) : null;
@@ -3572,13 +3552,7 @@ function actualizarNativo() {
         racha: L.racha || 0,
         monedas: misMonedas(),
         actualizado: Date.now() / 1000,
-        nombreNivelEn: NIVELES_EN[L.nivel] || null,
-        xp: L.xp,
-        xpMin: NIVELES[L.nivel]?.[0] ?? 0,
-        xpSig: NIVELES[L.nivel + 1]?.[0] ?? null,
-        ...(mandarFoto ? { avatar: png } : {}),
       });
-      if (mandarFoto) fotoWidget.enviada = fotoWidget.clave;
       // Actividad en Vivo: desde 4 horas antes hasta que termina la sesión
       const ahora = Date.now();
       if (r && ini.getTime() - ahora < 4 * 3600000 && fin.getTime() > ahora) {

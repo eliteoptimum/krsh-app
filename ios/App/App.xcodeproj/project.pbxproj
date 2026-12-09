@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1B2C3D4E5F60718293A4B5C /* KrshPersonajeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* KrshPersonajeWidget.swift */; };
 		0F1BA6A055E92363EC71072F /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E4187D3AD9A18E152805787 /* ActivityKit.framework */; };
 		15FC3E405D3FB83893FCDD00 /* KrshWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20A5300C6DFD34765970160 /* KrshWidgetBundle.swift */; };
 		2355B1A496F9C8AEE413B4CA /* KrshSesionActividad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A265287D8C35EC81477CDC6 /* KrshSesionActividad.swift */; };
@@ -70,7 +69,6 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
-		B2C3D4E5F60718293A4B5C6D /* KrshPersonajeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KrshPersonajeWidget.swift; sourceTree = "<group>"; };
 		5C51399F4940581127D745A0 /* KrshProximaWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KrshProximaWidget.swift; sourceTree = "<group>"; };
 		6C0F934E0AC729B93641E02C /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		78EF184E1EDC4A7B4411DBE8 /* KrshWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = KrshWidget.entitlements; sourceTree = "<group>"; };
@@ -173,7 +171,6 @@
 			children = (
 				C20A5300C6DFD34765970160 /* KrshWidgetBundle.swift */,
 				5C51399F4940581127D745A0 /* KrshProximaWidget.swift */,
-				B2C3D4E5F60718293A4B5C6D /* KrshPersonajeWidget.swift */,
 				0A265287D8C35EC81477CDC6 /* KrshSesionActividad.swift */,
 				E58C50B850986400073D2161 /* Info.plist */,
 				78EF184E1EDC4A7B4411DBE8 /* KrshWidget.entitlements */,
@@ -317,7 +314,6 @@
 			files = (
 				15FC3E405D3FB83893FCDD00 /* KrshWidgetBundle.swift in Sources */,
 				28B966FB86B363B30CBCC984 /* KrshProximaWidget.swift in Sources */,
-				A1B2C3D4E5F60718293A4B5C /* KrshPersonajeWidget.swift in Sources */,
 				2355B1A496F9C8AEE413B4CA /* KrshSesionActividad.swift in Sources */,
 				373AADBAE00EC73444AFA747 /* KrshCompartido.swift in Sources */,
 			);
