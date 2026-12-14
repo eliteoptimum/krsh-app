@@ -53,7 +53,7 @@ function errorEnEspanol(e) {
 }
 
 // ---------- Estado ----------
-const E = { user: null, dia: iso(), reservas: [], paquetes: [], salas: [], filtro: "todas", abierta: null, cargando: false,
+const E = { user: null, dia: iso(), reservas: [], paquetes: [], salas: [], objetos: [], tamanos: [], filtro: "todas", abierta: null, cargando: false,
   seccion: "reservas", modo: "mes", mes: iso().slice(0, 7), metrica: "personas", datosMes: null, usuarios: null, buscar: "", orden: "recientes", usuario: null, movs: [], cantidad: 0, motivo: "" };
 const paquete = (id) => E.paquetes.find((p) => p.id === id);
 const sala = (id) => E.salas.find((s) => s.id === id);
@@ -116,11 +116,15 @@ document.addEventListener("click", async (e) => {
 // =====================================================
 async function cargarBase() {
   const [p, s] = await Promise.all([
-    sb.from("paquetes").select("id,nombre,precio,duracion_min,max_personas"),
+    sb.from("paquetes").select("*"),
     sb.from("salas").select("id,nombre,orden,activa").order("orden").order("id"),
   ]);
   E.paquetes = p.data || [];
   E.salas = (s.data || []).filter((x) => x.activa !== false);
+  // Catálogo de objetos (2.2.0). Si el SQL aún no se corre, no pasa nada.
+  const [o, t] = await Promise.all([sb.from("objetos_catalogo").select("*").order("orden").order("id"), sb.from("objetos_tamanos").select("*").order("orden")]);
+  E.objetos = o.error ? [] : o.data || [];
+  E.tamanos = t.error ? [] : t.data || [];
 }
 
 async function cargarDia({ silencioso = false } = {}) {
@@ -219,7 +223,7 @@ function tarjeta(r) {
   return `<button type="button" class="res ${activa(r) ? "" : "cancelada"}" data-abrir="${r.id}">
     <div style="min-width:0">
       <div class="nom">${esc(r.nombre)}</div>
-      <div class="det"><span>${ic("caja")}${esc(p?.nombre || "Paquete")}</span><span>${ic("personas")}${r.personas}</span><span>${ic("reloj")}${esc(r.hora)}–${hhmm(minDe(r.hora) + duracion(r))}</span>${r.menor ? `<span class="rotos-tag">${ic("escudo")}Menor: firma del tutor</span>` : ""}${(r.canjes || []).length ? `<span class="canje-tag">${ic("moneda")}Canje</span>` : ""}${r.rotos_estado === "pendiente" ? `<span class="rotos-tag">${ic("martillo")}Objetos por confirmar</span>` : ""}</div>
+      <div class="det"><span>${ic("caja")}${esc(p?.nombre || "Paquete")}</span><span>${ic("personas")}${r.personas}</span><span>${ic("reloj")}${esc(r.hora)}–${hhmm(minDe(r.hora) + duracion(r))}</span>${r.menor ? `<span class="rotos-tag">${ic("escudo")}Menor: firma del tutor</span>` : ""}${(r.canjes || []).length ? `<span class="canje-tag">${ic("moneda")}Canje</span>` : ""}${r.seleccion && !r.seleccion.krsh ? `<span class="canje-tag">${ic("caja")}${r.seleccion.objetos} objetos</span>` : ""}${r.rotos_estado === "pendiente" ? `<span class="rotos-tag">${ic("martillo")}Objetos por confirmar</span>` : ""}</div>
       <div class="cod">${codigo(r)}</div>
     </div>
     <div class="der">${etiquetaSala(r)}${etiquetaPago(r)}</div>
@@ -255,6 +259,7 @@ function abrirHoja(r) {
   metodo = "efectivo";
   confirmando = false;
   editRotos = null;
+  editSel = null;
   pintarHoja();
   $("#velo").hidden = false; $("#hoja").hidden = false;
   $("#hoja").scrollTop = 0;
@@ -316,6 +321,7 @@ function pintarHoja() {
     </div>
     ${r.acceso_id ? `<div class="h-mem">${ic("corona")}<span><b>Usa 1 acceso de membresía</b>${esc(p?.nombre || "Paquete")} ${dinero(r.precio_normal)} − acceso ${dinero(r.valor_acceso)}${Number(r.upgrade) ? ` = upgrade ${dinero(r.upgrade)}` : " = sin costo"}</span></div>`
       : Number(r.descuento_monto) ? `<div class="h-mem">${ic("corona")}<span><b>Miembro: ${Number(r.descuento_pct)}% de descuento</b>−${dinero(r.descuento_monto)} ya aplicado al total</span></div>` : ""}
+    ${seccionSeleccion(r)}
     <div class="h-total"><span>Total a cobrar</span><b>${dinero(r.total)}</b></div>
 
     ${activa(r) ? `
@@ -663,11 +669,13 @@ function cambiarSeccion(s) {
   $("#vista-usuarios").hidden = s !== "usuarios";
   $("#vista-membresias").hidden = s !== "membresias";
   $("#vista-pagina").hidden = s !== "pagina";
+  $("#vista-objetos").hidden = s !== "objetos";
   $("#btn-escanear").hidden = s !== "reservas";
   window.scrollTo({ top: 0 });
   if (s === "usuarios") cargarUsuarios({ silencioso: !!E.usuarios });
   else if (s === "membresias") cargarMembresias();
   else if (s === "pagina") pintarPagina();
+  else if (s === "objetos") cargarObjetosAdmin().then((ok) => ok && pintarObjetos());
   else if (E.modo === "mes") cargarMes();
   else cargarDia({ silencioso: true });
 }
@@ -1257,3 +1265,174 @@ function vistaHistorialM() {
 
 // Ir entre la app y el panel de staff sin dejar "atrás" (el gesto de regresar no salta de uno a otro)
 document.addEventListener("click", (e) => { const a = e.target.closest("a[data-reemplazar]"); if (a) { e.preventDefault(); location.replace(a.href); } });
+
+// =====================================================
+//  OBJETOS · créditos S, M y L (2.2.0)
+//  Preparar el día, catálogo de objetos, y créditos de tamaños y paquetes.
+// =====================================================
+const CAT_OBJ = [["vidrio", "Vidrio", "botella"], ["ceramica", "Cerámica", "plato"], ["electronicos", "Electrónicos", "teclado"], ["pantallas", "Pantallas", "tele"], ["muebles", "Muebles", "silla"], ["otros", "Otros", "caja"]];
+const nomCat = (k) => CAT_OBJ.find((c) => c[0] === k)?.[1] || "Otros";
+const tamChip = (t) => `<i class="tam tam-${esc(t)}">${esc(t)}</i>`;
+const costoT = (t) => Number(E.tamanos.find((x) => x.tamano === t)?.creditos ?? { S: 1, M: 2, L: 4 }[t] ?? 1);
+function limitesP(p) {
+  const r = Math.max(1, Number(p?.rondas) || 1), L = E.tamanos.find((x) => x.tamano === "L");
+  return { cred: Number(p?.creditos || 0) * r, obj: Number(p?.objetos_max || 0) * r, l: L && L.max_por_ronda != null ? Number(L.max_por_ronda) * r : null };
+}
+function cuentaSel(items) {
+  let cred = 0, obj = 0, l = 0;
+  Object.entries(items).forEach(([id, q]) => { const o = E.objetos.find((x) => x.id === Number(id)); if (!o || !q) return; cred += costoT(o.tamano) * q; obj += q; if (o.tamano === "L") l += q; });
+  return { cred, obj, l };
+}
+
+// ---------- En la hoja de la reserva ----------
+let editSel = null;   // { krsh, items: {id: cantidad} } mientras recepción la cambia
+function seccionSeleccion(r) {
+  const s = r.seleccion;
+  if (!s) return "";
+  const p = paquete(r.paquete_id);
+  if (editSel) {
+    const lim = limitesP(p), c = cuentaSel(editSel.items);
+    const fila = (o) => {
+      const q = editSel.items[o.id] || 0;
+      const puede = c.cred + costoT(o.tamano) <= lim.cred && (!lim.obj || c.obj < lim.obj) && (o.tamano !== "L" || lim.l == null || c.l < lim.l);
+      return `<div class="sel-fila">${tamChip(o.tamano)}<span class="sel-t"><b>${esc(o.nombre)}</b><small>${o.disponible ? `${costoT(o.tamano)} cr · ${esc(nomCat(o.categoria))}` : "Agotado"}</small></span>
+        <div class="rg-st"><button type="button" data-sel-obj="${o.id}" data-d="-1" ${q ? "" : "disabled"}>${ic("menos")}</button><b>${q}</b><button type="button" data-sel-obj="${o.id}" data-d="1" ${puede && o.disponible ? "" : "disabled"}>${ic("mas")}</button></div></div>`;
+    };
+    return `<div class="h-lbl"><span>Qué va a romper</span><span>${c.cred} de ${lim.cred} créditos · ${c.obj}${lim.obj ? ` de ${lim.obj}` : ""} obj${lim.l != null ? ` · ${c.l} de ${lim.l} L` : ""}</span></div>
+      <div class="sel-box"><div class="sel-lista">${E.objetos.filter((o) => o.activo).map(fila).join("")}</div>
+      <div class="sel-acc"><button type="button" class="cta gris" data-sel-cancelar>Cancelar</button><button type="button" class="cta" data-sel-guardar>${c.obj ? "Guardar selección" : "Guardar: KRSH elige"}</button></div></div>`;
+  }
+  const items = s.items || [];
+  return `<div class="h-lbl"><span>Qué va a romper</span><span>${s.krsh ? `${s.creditos_total} créditos` : `${s.creditos_usados} de ${s.creditos_total} créditos`}</span></div>
+    <div class="sel-box">${s.krsh || !items.length
+      ? `<div class="sel-krsh">${ic("caja")}<span><b>KRSH elige</b>Arma una mezcla con ${s.creditos_total} créditos${s.l_max ? ` (máximo ${s.l_max} L)` : ""}${s.objetos_max ? ` y hasta ${s.objetos_max} objetos` : ""}.</span></div>`
+      : `<div class="lista-mini">${items.map((x) => `<div>${tamChip(x.tamano)}${esc(x.nombre)}<b style="margin-left:auto">×${x.cantidad}</b></div>`).join("")}</div>`}
+      ${s.cambiada_por === "staff" ? `<small class="muted">Cambiada por recepción</small>` : ""}
+      ${activa(r) && E.objetos.length ? `<button type="button" class="quitar" data-sel-editar>Cambiar</button>` : ""}
+    </div>`;
+}
+document.addEventListener("click", async (e) => {
+  const r = E.abierta;
+  if (!r) return;
+  const t = e.target;
+  if (t.closest("[data-sel-editar]")) { editSel = { items: Object.fromEntries((r.seleccion?.items || []).map((x) => [x.id, x.cantidad])) }; pintarHoja(); return; }
+  if (t.closest("[data-sel-cancelar]")) { editSel = null; pintarHoja(); return; }
+  const b = t.closest("[data-sel-obj]");
+  if (b && editSel) { const id = Number(b.dataset.selObj); editSel.items[id] = Math.max(0, (editSel.items[id] || 0) + Number(b.dataset.d)); if (!editSel.items[id]) delete editSel.items[id]; pintarHoja(); return; }
+  const g = t.closest("[data-sel-guardar]");
+  if (g && editSel) {
+    g.disabled = true;
+    const items = Object.entries(editSel.items).filter(([, q]) => q > 0).map(([id, q]) => ({ id: Number(id), cantidad: q }));
+    const { data, error } = await sb.rpc("cambiar_seleccion", { p_reserva: r.id, p_seleccion: { krsh: !items.length, items } });
+    if (error) { toast(errorEnEspanol(error), "mal"); g.disabled = false; return; }
+    r.seleccion = data; editSel = null;
+    toast("Selección guardada", "bien");
+    pintarHoja();
+  }
+});
+
+// ---------- Sección Objetos ----------
+let otab = "preparar", prepDia = iso(), prepDatos = null;
+async function cargarObjetosAdmin() {
+  const [o, t] = await Promise.all([
+    sb.from("objetos_catalogo").select("*").order("orden").order("id"),
+    sb.from("objetos_tamanos").select("*").order("orden"),
+  ]);
+  if (o.error || t.error) { $("#o-cont").innerHTML = `<div class="vacio">${ic("alerta")}<p>Falta correr el SQL de la versión 2.2.0 en Supabase.</p></div>`; return false; }
+  E.objetos = o.data || []; E.tamanos = t.data || [];
+  return true;
+}
+async function pintarObjetos() {
+  $$("[data-otab]").forEach((b) => b.classList.toggle("on", b.dataset.otab === otab));
+  if (!E.tamanos.length && !(await cargarObjetosAdmin())) return;
+  const c = $("#o-cont");
+  if (otab === "preparar") {
+    c.innerHTML = `<div class="dia"><button type="button" class="ic-btn" data-prep="-1" aria-label="Día anterior">${ic("izq")}</button>
+      <div class="dia-txt"><span class="anton">${prepDia === iso() ? "Hoy" : prepDia === sumarDias(iso(), 1) ? "Mañana" : esc(fechaCorta(prepDia))}</span><small>${esc(fechaLarga(prepDia))}</small></div>
+      <button type="button" class="ic-btn" data-prep="1" aria-label="Día siguiente">${ic("der")}</button></div><div id="prep-lista"><div class="esqueleto"></div></div>`;
+    const [{ data, error }, rs] = await Promise.all([
+      sb.rpc("admin_preparar_objetos", { p_fecha: prepDia }),
+      sb.from("reservas").select("id,nombre,hora,paquete_id,seleccion,estado").eq("fecha", prepDia).neq("estado", "cancelada").order("hora"),
+    ]);
+    if (error || rs.error) { $("#prep-lista").innerHTML = `<p class="muted">${esc(errorEnEspanol(error || rs.error))}</p>`; return; }
+    const krsh = (rs.data || []).filter((r) => !r.seleccion || r.seleccion.krsh);
+    const tot = (data || []).reduce((a, x) => a + Number(x.cantidad), 0);
+    const porT = ["S", "M", "L"].map((t) => [t, (data || []).filter((x) => x.tamano === t).reduce((a, x) => a + Number(x.cantidad), 0)]);
+    $("#prep-lista").innerHTML = `
+      <div class="stats"><div class="stat"><small>Total</small><b>${tot}</b></div>${porT.map(([t, n]) => `<div class="stat"><small>${t}</small><b>${n}</b></div>`).join("")}</div>
+      ${(data || []).length ? `<div class="m-card"><div class="lista-mini">${data.map((x) => `<div>${tamChip(x.tamano)}<span>${esc(x.nombre)}<small class="muted"> · ${esc(nomCat(x.categoria))} · ${x.reservas} reserva${x.reservas > 1 ? "s" : ""}</small></span><b style="margin-left:auto;font-size:16px">×${x.cantidad}</b></div>`).join("")}</div></div>`
+        : `<div class="vacio">${ic("caja")}<p>Nadie ha elegido objetos para este día.</p></div>`}
+      ${krsh.length ? `<div class="h-lbl"><span>KRSH elige (${krsh.length})</span><span>Arma su mezcla</span></div><div class="m-card"><div class="lista-mini">${krsh.map((r) => `<div>${ic("reloj")}${esc(r.hora)} · ${esc(r.nombre)}<span class="muted" style="margin-left:auto">${esc(paquete(r.paquete_id)?.nombre || "")} · ${r.seleccion?.creditos_total ?? limitesP(paquete(r.paquete_id)).cred} cr</span></div>`).join("")}</div></div>` : ""}`;
+    return;
+  }
+  if (otab === "catalogo") {
+    const sel = (k, v, ops) => `<select class="m-inp" data-k="${k}">${ops.map(([a, b]) => `<option value="${a}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+    const card = (o) => `<div class="m-card o-card" data-obj="${o?.id || "nuevo"}">
+      <div class="mc-cab"><input class="m-inp nom" data-k="nombre" value="${esc(o?.nombre || "")}" maxlength="60" placeholder="Nombre del objeto">${o ? `<label class="m-sw"><input type="checkbox" data-k="activo" ${o.activo ? "checked" : ""}><span>Visible</span></label>` : ""}</div>
+      <div class="m-campos tres">
+        <label>Tamaño${sel("tamano", o?.tamano || "S", E.tamanos.map((t) => [t.tamano, `${t.tamano} · ${t.creditos} cr`]))}</label>
+        <label>Categoría${sel("categoria", o?.categoria || "vidrio", CAT_OBJ.map(([k, n]) => [k, n]))}</label>
+        <label>Orden<input class="m-inp" type="number" data-k="orden" value="${o?.orden ?? 99}"></label>
+      </div>
+      <label class="o-desc">Nota (opcional)<input class="m-inp" data-k="descripcion" value="${esc(o?.descripcion || "")}" maxlength="120" placeholder="Ej. Sujeto a disponibilidad"></label>
+      <div class="o-acc">${o ? `<label class="m-sw"><input type="checkbox" data-k="disponible" ${o.disponible ? "checked" : ""}><span>Hay en existencia</span></label>` : ""}<button type="button" class="cta" data-guardar-obj>${o ? "Guardar" : "Agregar objeto"}</button></div>
+    </div>`;
+    c.innerHTML = `<p class="muted m-nota">Lo que el cliente puede elegir al reservar. Si se acaba algo, apaga "Hay en existencia" y la app lo muestra como agotado. "Visible" lo quita por completo.</p>`
+      + CAT_OBJ.map(([k, n, i]) => { const l = E.objetos.filter((o) => o.categoria === k); return l.length ? `<div class="h-lbl"><span>${n}</span><span>${l.length}</span></div>` + l.map(card).join("") : ""; }).join("")
+      + `<div class="h-lbl"><span>Agregar objeto</span></div>` + card(null);
+    return;
+  }
+  // Créditos: tamaños y paquetes
+  const { data: ps } = await sb.from("paquetes").select("*").eq("activo", true).order("orden");
+  c.innerHTML = `<p class="muted m-nota">Cuánto cuesta cada tamaño y cuántos créditos trae cada paquete. Los cambios aplican a reservas nuevas; las que ya existen conservan su selección.</p>
+    <div class="m-card"><b>Tamaños</b>${E.tamanos.map((t) => `<div class="o-fila" data-tam="${t.tamano}">${tamChip(t.tamano)}<span class="o-n">${esc(t.nombre)}</span>
+      <label>Créditos<input class="m-inp" type="number" data-k="creditos" value="${t.creditos}" min="1" max="50"></label>
+      <label>Máx. por ronda<input class="m-inp" type="number" data-k="max_por_ronda" value="${t.max_por_ronda ?? ""}" min="0" max="50" placeholder="Sin límite"></label></div>`).join("")}
+      <button type="button" class="cta" data-guardar-tam>Guardar tamaños</button></div>
+    <div class="m-card"><b>Paquetes</b><small class="muted">Créditos y tope de objetos por ronda.</small>${(ps || []).map((p) => `<div class="o-fila" data-paq="${p.id}"><span class="o-n">${esc(p.nombre)}${(p.rondas || 1) > 1 ? ` <small class="muted">· ${p.rondas} rondas</small>` : ""}</span>
+      <label>Créditos<input class="m-inp" type="number" data-k="creditos" value="${p.creditos ?? 0}" min="0" max="500"></label>
+      <label>Tope objetos<input class="m-inp" type="number" data-k="objetos_max" value="${p.objetos_max ?? 0}" min="0" max="500"></label></div>`).join("")}
+      <button type="button" class="cta" data-guardar-paq>Guardar paquetes</button></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const ot = t.closest("[data-otab]"); if (ot) { otab = ot.dataset.otab; pintarObjetos(); return; }
+  const pr = t.closest("[data-prep]"); if (pr) { prepDia = sumarDias(prepDia, Number(pr.dataset.prep)); pintarObjetos(); return; }
+  const go = t.closest("[data-guardar-obj]");
+  if (go) {
+    const card = go.closest("[data-obj]"), v = (k) => card.querySelector(`[data-k="${k}"]`);
+    const body = { nombre: v("nombre").value.trim(), tamano: v("tamano").value, categoria: v("categoria").value, orden: Number(v("orden").value) || 0, descripcion: v("descripcion").value.trim() || null };
+    if (!body.nombre) return toast("Escribe el nombre del objeto.", "mal");
+    if (v("activo")) { body.activo = v("activo").checked; body.disponible = v("disponible").checked; }
+    go.disabled = true;
+    const id = card.dataset.obj;
+    const { error } = id === "nuevo" ? await sb.from("objetos_catalogo").insert(body) : await sb.from("objetos_catalogo").update(body).eq("id", Number(id));
+    go.disabled = false;
+    if (error) return toast(errorEnEspanol(error), "mal");
+    toast(id === "nuevo" ? "Objeto agregado" : "Objeto guardado", "bien");
+    await cargarObjetosAdmin(); pintarObjetos();
+    return;
+  }
+  const gt = t.closest("[data-guardar-tam]");
+  if (gt) {
+    gt.disabled = true;
+    for (const f of $$("[data-tam]")) {
+      const max = f.querySelector('[data-k="max_por_ronda"]').value;
+      const { error } = await sb.from("objetos_tamanos").update({ creditos: Number(f.querySelector('[data-k="creditos"]').value), max_por_ronda: max === "" ? null : Number(max) }).eq("tamano", f.dataset.tam);
+      if (error) { gt.disabled = false; return toast(errorEnEspanol(error), "mal"); }
+    }
+    gt.disabled = false; toast("Tamaños guardados", "bien");
+    await cargarObjetosAdmin(); pintarObjetos();
+    return;
+  }
+  const gp = t.closest("[data-guardar-paq]");
+  if (gp) {
+    gp.disabled = true;
+    for (const f of $$("[data-paq]")) {
+      const { error } = await sb.rpc("admin_paquete_creditos", { p_id: Number(f.dataset.paq), p_creditos: Number(f.querySelector('[data-k="creditos"]').value), p_objetos_max: Number(f.querySelector('[data-k="objetos_max"]').value) });
+      if (error) { gp.disabled = false; return toast(errorEnEspanol(error), "mal"); }
+    }
+    gp.disabled = false; toast("Paquetes guardados", "bien");
+    await cargarBase(); pintarObjetos();
+  }
+});

@@ -90,6 +90,12 @@ function errorEnEspanol(error) {
   if (m.includes("falta_nacimiento")) return "Agrega tu fecha de nacimiento en Perfil → Configuración → Mis datos.";
   if (m.includes("menor_de_15")) return "KRSH es para personas de 15 años en adelante.";
   if (m.includes("falta_talla")) return "Elige la talla de cada pieza del equipo.";
+  if (m.includes("creditos_excedidos")) return "Tu selección pasa los créditos de tu paquete. Quita algún objeto.";
+  if (m.includes("tope_objetos")) return "Llegaste al máximo de objetos de tu paquete.";
+  if (m.includes("max_l")) return "Tu paquete permite pocas piezas L. Quita alguna.";
+  if (m.includes("objeto_agotado")) return "Uno de tus objetos se acaba de agotar. Elige otro.";
+  if (m.includes("objeto_invalido")) return "Uno de tus objetos ya no está disponible. Elige otro.";
+  if (m.includes("seleccion_cerrada")) return "Ya no se puede cambiar: faltan menos de 2 horas. Pide el cambio en recepción.";
   if (m.includes("sin_accesos")) return "Ya usaste todos los accesos de este mes.";
   if (m.includes("acceso_fuera_de_ciclo")) return "Esa fecha ya es de tu siguiente mes. Usa un acceso de ese mes cuando se renueve.";
   if (m.includes("acceso_usado")) return "Ese acceso ya se usó en otra reserva. Intenta de nuevo.";
@@ -114,9 +120,10 @@ function errorEnEspanol(error) {
 const E = {
   user: null,
   paquetes: [], extras: [], salas: [], avisos: [],
+  objetos: [], tamanos: [],   // catálogo para elegir qué romper (créditos S/M/L)
   mias: [],           // mis reservas
   ocup: [],           // [{fecha, hora, sala_id}]
-  sel: { fecha: null, hora: null, personas: 1, sala_id: null, paquete_id: null, nombres: [], invitados: [], extras: {}, canjes: {}, tallas: [], tallasExtra: {} },
+  sel: { fecha: null, hora: null, personas: 1, sala_id: null, paquete_id: null, nombres: [], invitados: [], extras: {}, canjes: {}, tallas: [], tallasExtra: {}, objetos: { krsh: false, items: {} } },
   filtroLogros: "todos",
   catLogros: "todas",
   monedasMov: [],     // monedas que el staff dio o quitó
@@ -143,17 +150,22 @@ const salasLibres = (fecha, hora) => E.salas.filter((s) => !ocupada(fecha, hora,
 //  CARGA DE DATOS
 // =====================================================
 async function cargarCatalogo() {
-  const [p, x, s, a] = await Promise.all([
+  const [p, x, s, a, o, t] = await Promise.all([
     sb.from("paquetes").select("*").eq("activo", true).order("orden"),
     sb.from("extras").select("*").eq("activo", true).order("orden"),
     sb.from("salas").select("*").eq("activa", true).order("orden"),
     sb.from("avisos").select("*").eq("activo", true).order("created_at", { ascending: false }).limit(20),
+    sb.from("objetos_catalogo").select("*").eq("activo", true).order("orden"),
+    sb.from("objetos_tamanos").select("*").order("orden"),
   ]);
   if (p.error || x.error || s.error) console.error(p.error || x.error || s.error);
   E.paquetes = conFotos(p.data);
   E.extras = x.data || [];
   E.salas = s.data || [];
   E.avisos = a.data || [];
+  // Si todavía no se corre el SQL 2.2.0, estas tablas no existen y la sección no se muestra
+  E.objetos = o.error ? [] : o.data || [];
+  E.tamanos = t.error ? [] : t.data || [];
 }
 async function cargarOcupacion() {
   const { data, error } = await sb.rpc("ocupacion", { desde: iso(), hasta: sumarDias(iso(), DIAS_RESERVA + 1) });
@@ -760,6 +772,7 @@ function pintarReservar() {
     + E.extras.filter((x) => !x.venta).map(filaExtra).join("")
     + (venta.length ? `<div class="sub-venta"><b>Equipo para llevarte</b><small>Es tuyo: te lo llevas a casa. Elige la talla de cada pieza.</small></div>` + venta.map(filaExtra).join("") : "");
 
+  pintarObjetos();
   pintarRecompensas();
   pintarResumen();
 }
@@ -786,6 +799,142 @@ function pintarRecompensas() {
     ${noAlcanza.length ? `<p class="muted chico" style="margin:12px 2px 6px">Con más monedas:</p>` + noAlcanza.map((x) =>
       `<div class="exr recomp bloq"><span class="t2">${ic(ICONO_EXTRA[x.icono] || "caja")}<span><b>${esc(x.nombre)}</b><small>${x.monedas} monedas · te faltan ${Number(x.monedas) - saldo}</small></span></span>${ic("candado")}</div>`).join("") : ""}`;
 }
+
+// El presupuesto de créditos sale de la columna "creditos" (2.2.0), así el texto nunca queda viejo
+const espConCreditos = (p) => (p.especificaciones || []).map((t) => Number(p.creditos) > 0 && /^Presupuesto: \d+ créditos/.test(t)
+  ? `Presupuesto: ${p.creditos} créditos${(p.rondas || 1) > 1 ? " por ronda" : ""}.` : t);
+
+// =====================================================
+//  ELIGE QUÉ ROMPER (créditos S, M y L)
+//  Cada paquete trae créditos por ronda. Cada objeto cuesta según su tamaño
+//  (S 1 · M 2 · L 4, se editan en el panel). El servidor vuelve a revisar todo.
+// =====================================================
+const CAT_OBJETOS = [
+  ["vidrio", "Vidrio", "botella"],
+  ["ceramica", "Cerámica", "plato"],
+  ["electronicos", "Electrónicos", "teclado"],
+  ["pantallas", "Pantallas", "tele"],
+  ["muebles", "Muebles", "silla"],
+  ["otros", "Otros", "caja"],
+];
+const COSTO_BASE = { S: 1, M: 2, L: 4 };
+const costoTamano = (t) => Number(E.tamanos.find((x) => x.tamano === t)?.creditos ?? COSTO_BASE[t] ?? 1);
+const objeto = (id) => E.objetos.find((o) => o.id === Number(id));
+// La sección se muestra solo si ya existe el catálogo y el paquete tiene créditos
+const seleccionActiva = (p) => !!(p && Number(p.creditos) > 0 && E.objetos.length && E.tamanos.length);
+function limitesSeleccion(p) {
+  const r = Math.max(1, Number(p?.rondas) || 1);
+  const L = E.tamanos.find((x) => x.tamano === "L");
+  return { cred: Number(p?.creditos || 0) * r, obj: Number(p?.objetos_max || 0) * r, l: L && L.max_por_ronda != null ? Number(L.max_por_ronda) * r : null, rondas: r };
+}
+function cuentaSeleccion(items) {
+  let cred = 0, obj = 0, l = 0;
+  Object.entries(items || {}).forEach(([id, q]) => {
+    const o = objeto(id);
+    if (!o || !q) return;
+    cred += costoTamano(o.tamano) * q; obj += q; if (o.tamano === "L") l += q;
+  });
+  return { cred, obj, l };
+}
+function puedeSumar(o, items, lim) {
+  if (!o?.disponible) return false;
+  const c = cuentaSeleccion(items);
+  if (c.cred + costoTamano(o.tamano) > lim.cred) return false;
+  if (lim.obj && c.obj + 1 > lim.obj) return false;
+  if (o.tamano === "L" && lim.l != null && c.l + 1 > lim.l) return false;
+  return true;
+}
+// Devuelve el problema de la selección (o "" si está bien)
+function errorSeleccion(p, st) {
+  if (!seleccionActiva(p) || st.krsh) return "";
+  const lim = limitesSeleccion(p), c = cuentaSeleccion(st.items);
+  if (Object.entries(st.items).some(([id, q]) => q > 0 && !objeto(id)?.disponible)) return "Uno de tus objetos se agotó. Quítalo o elige otro.";
+  if (c.cred > lim.cred) return `Tu selección usa ${c.cred} créditos y ${p.nombre} trae ${lim.cred}. Quita algún objeto.`;
+  if (lim.obj && c.obj > lim.obj) return `${p.nombre} permite hasta ${lim.obj} objetos. Quita algunos.`;
+  if (lim.l != null && c.l > lim.l) return `${p.nombre} permite ${lim.l} pieza${lim.l > 1 ? "s" : ""} L. Quita alguna.`;
+  return "";
+}
+const seleccionParaGuardar = (st) => st.krsh || !cuentaSeleccion(st.items).obj
+  ? { krsh: true, items: [] }
+  : { krsh: false, items: Object.entries(st.items).filter(([, q]) => q > 0).map(([id, q]) => ({ id: Number(id), cantidad: q })) };
+// De lo guardado en la reserva a lo que usa la pantalla
+const seleccionDeReserva = (sel) => ({ krsh: !sel || !!sel.krsh, items: Object.fromEntries((sel?.items || []).map((x) => [x.id, x.cantidad])) });
+function textoSeleccion(sel) {
+  if (!sel || sel.krsh || !(sel.items || []).length) return "KRSH elige por ti";
+  return sel.items.map((x) => `${x.nombre} (${x.tamano}) ×${x.cantidad}`).join(", ");
+}
+// ¿El cliente todavía puede cambiarla? Hasta 2 horas antes
+const seleccionAbierta = (r) => r.estado !== "cancelada" && (r.fecha > iso() || (r.fecha === iso() && minDe(r.hora) - 120 > ahoraMin()));
+
+function seleccionHTML(p, st) {
+  if (!seleccionActiva(p)) return "";
+  const lim = limitesSeleccion(p), c = cuentaSeleccion(st.items);
+  const quedan = lim.cred - c.cred;
+  const seg = `<div class="seg sel-modo"><button type="button" class="${st.krsh ? "" : "on"}" data-sel-modo="yo">Yo elijo</button><button type="button" class="${st.krsh ? "on" : ""}" data-sel-modo="krsh">Que KRSH elija</button></div>`;
+  if (st.krsh) return seg + `<div class="aviso-sala sel-krsh">${ic("caja")}<span><b>El equipo de KRSH arma tu selección</b>Usamos tus ${lim.cred} créditos con una mezcla de objetos S, M y L${lim.l ? ` (máximo ${lim.l} L)` : ""}. Puedes elegir tú mismo hasta 2 horas antes.</span></div>`;
+  const pct = lim.cred ? Math.min(100, (c.cred / lim.cred) * 100) : 0;
+  const err = errorSeleccion(p, st);
+  const barra = `<div class="sel-barra ${err ? "mal" : ""}">
+      <div class="sb-top"><div><b class="anton">${c.cred}</b><small>de ${lim.cred} créditos${lim.rondas > 1 ? ` (${p.creditos} por ronda)` : ""}</small></div><span class="sb-queda">${quedan > 0 ? `Te quedan ${quedan}` : quedan === 0 ? "Completo" : `Te pasaste ${-quedan}`}</span></div>
+      <div class="rot-barra"><i style="width:${pct}%"></i></div>
+      <div class="sb-mini"><span>${c.obj}${lim.obj ? ` de ${lim.obj}` : ""} objetos</span>${lim.l != null ? `<span>${c.l} de ${lim.l} L</span>` : ""}</div>
+    </div>`;
+  const leyenda = `<div class="sel-leyenda">${E.tamanos.map((t) => `<span><i class="tam tam-${t.tamano}">${t.tamano}</i>${t.creditos} crédito${t.creditos > 1 ? "s" : ""}</span>`).join("")}</div>`;
+  const fila = (o) => {
+    const q = st.items[o.id] || 0, costo = costoTamano(o.tamano);
+    return `<div class="exr sel-obj ${q ? "on" : ""} ${o.disponible ? "" : "agotado"}"><span class="t2"><i class="tam tam-${o.tamano}">${o.tamano}</i><span><b>${esc(o.nombre)}</b><small>${o.disponible ? `${costo} crédito${costo > 1 ? "s" : ""}${o.descripcion ? ` · ${esc(o.descripcion)}` : ""}` : "Agotado"}</small></span></span>
+      <span class="mini"><button type="button" data-obj="${o.id}" data-d="-1" ${q <= 0 ? "disabled" : ""} aria-label="Quitar">−</button><b>${q}</b><button type="button" data-obj="${o.id}" data-d="1" ${puedeSumar(o, st.items, lim) ? "" : "disabled"} aria-label="Agregar">+</button></span></div>`;
+  };
+  const grupos = CAT_OBJETOS.map(([k, t, i]) => {
+    const lista = E.objetos.filter((o) => (o.categoria || "otros") === k);
+    return lista.length ? `<div class="sel-cat"><div class="sel-cat-t">${ic(i)}${t}</div>${lista.map(fila).join("")}</div>` : "";
+  }).join("");
+  return seg + barra + leyenda + grupos
+    + (err ? `<p class="msg mal sel-err">${esc(err)}</p>` : quedan > 0 && c.obj ? `<p class="muted chico">Los créditos que no uses no se reembolsan.</p>` : "");
+}
+// Un toque dentro de la sección. Devuelve true si cambió algo.
+function tocarSeleccion(t, st, p) {
+  if (t.dataset.selModo) { st.krsh = t.dataset.selModo === "krsh"; return true; }
+  if (t.dataset.obj) {
+    const o = objeto(t.dataset.obj), d = Number(t.dataset.d);
+    if (!o) return false;
+    if (d > 0 && !puedeSumar(o, st.items, limitesSeleccion(p))) return false;
+    st.items[o.id] = Math.max(0, (st.items[o.id] || 0) + d);
+    if (!st.items[o.id]) delete st.items[o.id];
+    vibrar("seleccion");
+    return true;
+  }
+  return false;
+}
+function pintarObjetos() {
+  const p = paquete(E.sel.paquete_id), caja = $("#objetos-elegir"), lbl = $(".lbl-objetos");
+  if (!caja) return;
+  const activa = seleccionActiva(p);
+  caja.hidden = lbl.hidden = !activa;
+  if (lbl) lbl.querySelector("small").textContent = activa ? `${limitesSeleccion(p).cred} créditos en ${p.nombre}` : "";
+  caja.innerHTML = activa ? seleccionHTML(p, E.sel.objetos) : "";
+}
+// En "Mis reservas": qué va a romper y botón para cambiarlo
+function resumenSeleccionHTML(r) {
+  const p = paquete(r.paquete_id);
+  if (!r.seleccion || !seleccionActiva(p)) return "";
+  const s = r.seleccion, abierta = seleccionAbierta(r);
+  return `<div class="sel-resumen">
+    <div class="sr-top"><span class="lbl-ic">${ic("caja")}<b>Qué vas a romper</b></span>${s.krsh ? "" : `<small>${s.creditos_usados} de ${s.creditos_total} créditos</small>`}</div>
+    <p>${esc(textoSeleccion(s))}</p>
+    ${abierta ? `<button type="button" class="cta gris" data-cambiar-sel="${r.id}">${s.krsh ? "Elegir mis objetos" : "Cambiar selección"}</button><p class="muted chico">Puedes cambiarla hasta 2 horas antes.</p>` : `<p class="muted chico">Ya no se puede cambiar desde la app. Pídelo en recepción.</p>`}
+  </div>`;
+}
+let selEditar = null;   // { r, st }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cambiar-sel]");
+  if (!b) return;
+  const r = E.mias.find((x) => x.id === Number(b.dataset.cambiarSel));
+  if (!r) return;
+  selEditar = { r, st: seleccionDeReserva(r.seleccion) };
+  if (selEditar.st.krsh && !Object.keys(selEditar.st.items).length) selEditar.st.krsh = false;
+  abrir("objetos");
+});
 
 function calcularTotal() {
   const p = paquete(E.sel.paquete_id);
@@ -842,6 +991,7 @@ $("#sub-nueva").addEventListener("click", (e) => {
   else if (t.dataset.talla && t.dataset.v) { s.tallas[Number(t.dataset.talla)][t.dataset.tipo] = t.dataset.v; }
   else if (t.dataset.tallaExtra && t.dataset.v) { s.tallasExtra[t.dataset.tallaExtra][Number(t.dataset.k)] = t.dataset.v; }
   else if (t.hasAttribute("data-usar-acceso")) { s.usarAcceso = !s.usarAcceso; }
+  else if (t.closest("#objetos-elegir")) { if (tocarSeleccion(t, s.objetos, paquete(s.paquete_id))) { pintarObjetos(); pintarResumen(); } return; }
   else if (t.id === "btn-confirmar") { confirmar(); return; }
   else return;
   if (t.dataset.personas) { const pa = E.extras.find((x) => x.personas > 0); if (pa) s.extras[pa.id] = 0; }
@@ -920,6 +1070,9 @@ async function confirmar() {
   const mias = { overol: s.tallas[0].overol, guantes: s.tallas[0].guantes, botas: s.tallas[0].botas };
   if (JSON.stringify(meta().tallas || {}) !== JSON.stringify(mias)) sb.auth.updateUser({ data: { tallas: mias } }).then(({ data }) => { if (data?.user) E.user = data.user; }, () => {});
 
+  const errSel = errorSeleccion(paquete(s.paquete_id), s.objetos);
+  if (errSel) { msg(out, errSel, "mal"); $("#objetos-elegir")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+
   const btn = $("#btn-confirmar");
   btn.disabled = true; btn.textContent = "Reservando…";
   const { data: nueva, error } = await sb.from("reservas").insert({
@@ -935,6 +1088,7 @@ async function confirmar() {
     tallas,
     extras: Object.entries(s.extras).filter(([, q]) => q > 0).map(([id, q]) => ({ id: Number(id), cantidad: q, ...(s.tallasExtra[id]?.length ? { tallas: s.tallasExtra[id].slice(0, q) } : {}) })),
     ...(beneficioReserva(paquete(s.paquete_id), 0)?.usar ? { usar_acceso: true } : {}),
+    ...(seleccionActiva(paquete(s.paquete_id)) ? { seleccion: seleccionParaGuardar(s.objetos) } : {}),
     ...(costoCanjes() > 0 ? { canjes: Object.entries(s.canjes).filter(([, q]) => q > 0).map(([id, q]) => ({ id: Number(id), cantidad: q })) } : {}),
   }).select().single();
   if (error) {
@@ -946,7 +1100,7 @@ async function confirmar() {
   }
   msg(out, "", "");
   const hecha = { fecha: s.fecha, hora: s.hora };
-  E.sel = { fecha: s.fecha, hora: null, personas: 1, sala_id: null, paquete_id: null, nombres: [], invitados: [], extras: {}, canjes: {}, tallas: [], tallasExtra: {} };
+  E.sel = { fecha: s.fecha, hora: null, personas: 1, sala_id: null, paquete_id: null, nombres: [], invitados: [], extras: {}, canjes: {}, tallas: [], tallasExtra: {}, objetos: { krsh: false, items: {} } };
   await Promise.all([cargarOcupacion(), cargarMias()]);
   pintarTodo();
   cambiarSub("mis");
@@ -1004,6 +1158,7 @@ function pintarMis() {
         <div><b style="font-size:14px">Presenta este QR al llegar</b><br><span class="ine-txt">${ic("tarjeta")}Muestra tu INE</span><br><b>Llega 15 minutos antes (${hhmm(minDe(r.hora) - 15)}).</b><br>Ahí te asignamos sala y solo te cobramos.<br>${quienes}${extras ? `<br>Extras: ${extras}` : ""}${textoCanjes(r) ? `<br>Canjeado con monedas: ${esc(textoCanjes(r))}` : ""}<br><b style="font-size:18px">Total ${dinero(r.total)}</b><br><small style="font-weight:700">${codigo(r)} · toca el QR para verlo grande</small></div>
       </div>
     </div>
+    ${resumenSeleccionHTML(r)}
     ${botonWallet(r)}
     <div style="margin-top:12px"><button class="cta gris rojo-txt" data-cancelar="${r.id}">Cancelar reserva</button></div>
     ${resto.length ? `<div class="lbl" style="margin-top:24px">Próximas</div>` + resto.map(filaReserva).join("") : ""}`;
@@ -2832,6 +2987,45 @@ const PANTALLAS = {
     },
   },
 
+  objetos: {
+    titulo: "Qué vas a romper",
+    html: () => {
+      const { r } = selEditar || {};
+      const p = r && paquete(r.paquete_id);
+      if (!p) return `<p class="muted">No encontramos esa reserva.</p>`;
+      return `<div class="texto">
+        <p class="grupo-tit" style="margin:2px 2px 8px">${esc(p.nombre)} · ${esc(fechaCorta(r.fecha))} · ${esc(r.hora)}</p>
+        <div id="sel-editar"></div>
+        <p id="sel-editar-msg" class="msg" role="status"></p>
+        <button type="button" class="cta" id="sel-guardar">Guardar cambios</button>
+        <p class="muted chico" style="text-align:center;margin-top:10px">Puedes cambiarla hasta 2 horas antes de tu sesión.</p>
+      </div>`;
+    },
+    montar: (el) => {
+      if (!selEditar) return;
+      const { r, st } = selEditar, p = paquete(r.paquete_id);
+      const pintar = () => { $("#sel-editar", el).innerHTML = seleccionHTML(p, st); };
+      pintar();
+      el.addEventListener("click", async (e) => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        if (t.closest("#sel-editar")) { if (tocarSeleccion(t, st, p)) pintar(); return; }
+        if (t.id !== "sel-guardar") return;
+        const out = $("#sel-editar-msg", el), err = errorSeleccion(p, st);
+        if (err) { msg(out, err, "mal"); return; }
+        t.disabled = true; t.textContent = "Guardando…";
+        const { data, error } = await sb.rpc("cambiar_seleccion", { p_reserva: r.id, p_seleccion: seleccionParaGuardar(st) });
+        t.disabled = false; t.textContent = "Guardar cambios";
+        if (error) { console.error(error); msg(out, errorEnEspanol(error), "mal"); return; }
+        r.seleccion = data;
+        const m = E.mias.find((x) => x.id === r.id); if (m) m.seleccion = data;
+        pintarMis();
+        toast("Listo. Guardamos tu selección.");
+        cerrarTodo();
+      });
+    },
+  },
+
   boleto: {
     titulo: "Tu reserva",
     clase: "boleto-cuerpo",
@@ -2856,6 +3050,7 @@ const PANTALLAS = {
         <div><small>Personas</small><b>${r.personas}</b></div>
         <div><small>Sala</small><b>Al llegar</b></div>
         ${(r.tallas || []).length ? `<div class="ancho"><small>Tallas del equipo</small><b class="tallas-lista">${r.tallas.map((t) => `<span>${esc(t.nombre.split(" ")[0])}: overol ${esc(t.overol || "—")} · guantes ${esc(t.guantes || "—")} · botas ${esc(t.botas || "—")}</span>`).join("")}</b></div>` : ""}
+        ${r.seleccion ? `<div class="ancho"><small>Qué vas a romper</small><b>${esc(textoSeleccion(r.seleccion))}</b></div>` : ""}
         ${(r.canjes || []).length ? `<div class="ancho"><small>Canjeado con monedas</small><b>${esc(textoCanjes(r))} · ${r.monedas_usadas} monedas</b></div>` : ""}
         <div><small>Total a pagar</small><b class="amarillo">${dinero(r.total)}</b></div>
       </div>
@@ -3230,7 +3425,7 @@ const PANTALLAS = {
         <p class="pq-resumen">${esc(resumenPaquete(p))}</p>
         ${p.lema ? `<p class="pq-lema">${esc(p.lema)}</p>` : ""}
         ${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ""}
-        ${(p.especificaciones || []).length ? `<h3 class="anton">Especificaciones</h3>${lista(p.especificaciones, "esp")}` : ""}
+        ${(p.especificaciones || []).length ? `<h3 class="anton">Especificaciones</h3>${lista(espConCreditos(p), "esp")}` : ""}
         ${(p.incluye || []).length ? `<h3 class="anton">Incluye</h3>${lista(p.incluye, "auto")}` : ""}
         ${p.ideal_para ? `<h3 class="anton">Ideal para</h3><p>${esc(p.ideal_para)}</p>` : ""}
         <button type="button" class="cta pq-cta" data-elegir-paquete="${p.id}">Reservar ${esc(p.nombre)} · ${dinero(p.precio)}</button>

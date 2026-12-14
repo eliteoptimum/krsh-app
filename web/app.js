@@ -96,8 +96,11 @@ function iconoEsp(t) {
 }
 const resumenPlan = (p) => p.resumen || `${p.max_personas > 1 ? `Hasta ${p.max_personas} personas` : "1 persona"} · ${p.duracion_min} min`;
 const listaPlan = (arr, fn) => `<ul class="plan-list">${arr.map((x) => `<li>${icono(fn(x))}<span>${escapar(x)}</span></li>`).join("")}</ul>`;
+// El presupuesto de créditos sale de la columna "creditos" (2.2.0), así el texto nunca queda viejo
+const espConCreditos = (p) => (p.especificaciones || []).map((t) => Number(p.creditos) > 0 && /^Presupuesto: \d+ créditos/.test(t)
+  ? `Presupuesto: ${p.creditos} créditos${(p.rondas || 1) > 1 ? " por ronda" : ""}.` : t);
 const especificaciones = (p) => (p.especificaciones || []).length
-  ? `<details class="plan-esp"><summary>Ver especificaciones</summary>${listaPlan(p.especificaciones, iconoEsp)}</details>` : "";
+  ? `<details class="plan-esp"><summary>Ver especificaciones</summary>${listaPlan(espConCreditos(p), iconoEsp)}</details>` : "";
 
 function tarjetaPlan(p, n) {
   return `
