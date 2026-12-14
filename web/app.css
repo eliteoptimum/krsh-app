@@ -1566,3 +1566,48 @@ html[data-tema="claro"] .nav button.on .nav-pj { box-shadow: 0 0 0 2px #e0b400, 
 
 /* App de iPhone: se oculta lo que solo aplica en la web (staff, volver a la página) */
 .nativo .solo-web { display: none !important; }
+
+/* ===== ELIGE QUÉ ROMPER (créditos S, M y L) · 2.2.0 ===== */
+.lbl-objetos { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 26px; }
+.lbl-objetos span { font-family: "Anton", Impact, sans-serif; font-weight: 400; font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
+.lbl-objetos small { color: var(--suave); font-weight: 600; font-size: 12px; }
+.sel-modo { margin-bottom: 12px; }
+.sel-krsh { margin-top: 4px; }
+.sel-barra { padding: 14px; border-radius: 18px; background: var(--gris); border: 1px solid var(--borde); margin-bottom: 10px; }
+.sel-barra .sb-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sel-barra .sb-top b { font-size: 30px; line-height: 1; color: var(--oro); }
+.sel-barra .sb-top small { display: block; color: var(--suave); font-size: 12px; font-weight: 600; margin-top: 4px; }
+.sel-barra .sb-queda { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--gris2); }
+.sel-barra .sb-mini { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--suave); font-weight: 600; }
+.sel-barra .rot-barra { height: 8px; border-radius: 999px; background: var(--gris2); overflow: hidden; }
+.sel-barra .rot-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff2e3a, #ff8a1f, #ffe600); transition: width .3s cubic-bezier(.22,1,.36,1); }
+.sel-barra.mal { border-color: var(--rojo); }
+.sel-barra.mal .sb-queda { background: rgba(255,46,58,.15); color: var(--rojo); }
+.sel-leyenda { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 2px 6px; font-size: 12px; color: var(--suave); font-weight: 600; }
+.sel-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.tam { display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; font-style: normal; font-weight: 800; font-size: 13px; border: 1.5px solid currentColor; }
+.sel-leyenda .tam { width: 22px; height: 22px; border-radius: 7px; font-size: 11px; }
+.tam-S { color: var(--verde); }
+.tam-M { color: var(--oro); }
+.tam-L { color: var(--rojo); }
+.sel-cat { margin-top: 8px; border-radius: 16px; background: var(--gris); border: 1px solid var(--borde); overflow: hidden; }
+.sel-cat-t { list-style: none; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: var(--texto); text-transform: uppercase; letter-spacing: .05em; padding: 14px; cursor: pointer; user-select: none; }
+.sel-cat-t::-webkit-details-marker { display: none; }
+.sel-cat-t svg { width: 19px; height: 19px; color: var(--oro); }
+.sel-cat-t .sc-n { flex: 1; }
+.sel-cat-t .sc-total { color: var(--suave); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.sel-cat-t .sc-cuenta { font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; padding: 4px 10px; border-radius: 999px; background: var(--amarillo); color: var(--tinta); }
+.sel-cat-t .sc-flecha svg { width: 16px; height: 16px; color: var(--suave); transition: transform .25s cubic-bezier(.22,1,.36,1); }
+.sel-cat[open] .sc-flecha svg { transform: rotate(90deg); }
+.sel-cat-lista { padding: 0 14px 4px; border-top: 1px solid var(--borde); }
+.sel-obj small { color: var(--suave); font-weight: 600; }
+.sel-obj.on small { color: var(--oro); }
+.sel-obj.agotado { opacity: .45; }
+.sel-obj.agotado small { color: var(--rojo); }
+.sel-err { margin-top: 10px; }
+.sel-resumen { margin-top: 14px; padding: 14px; border-radius: 18px; background: var(--gris); border: 1px solid var(--borde); }
+.sel-resumen .sr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sel-resumen .sr-top svg { color: var(--oro); }
+.sel-resumen .sr-top small { color: var(--oro); font-weight: 700; font-size: 12px; }
+.sel-resumen p { font-size: 13.5px; line-height: 1.45; margin-top: 8px; color: var(--texto2); }
+.sel-resumen .cta { margin-top: 12px; }
