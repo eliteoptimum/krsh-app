@@ -143,7 +143,9 @@ const paquetesDeTab = (t) => E.paquetes.filter((p) => tabDePaquete(p) === t);
 const tabsPaqHTML = (actual, attr) => `<div class="seg seg-paq">${TABS_PAQ.filter(([id]) => paquetesDeTab(id).length)
   .map(([id, t]) => `<button type="button" class="${id === actual ? "on" : ""}" ${attr}="${id}">${t}</button>`).join("")}</div>`;
 let tabPaqInicio = "principales", tabPaqElegir = null;
-const resumenPaquete = (p) => p.resumen || `${p.max_personas > 1 ? `Hasta ${p.max_personas}` : "1 persona"} · ${p.duracion_min} min`;
+// Créditos para elegir objetos (2.2.0): salen de la columna "creditos", así se actualizan solos
+const textoCreditos = (p) => Number(p?.creditos) > 0 ? ` · ${p.creditos} créditos${(p.rondas || 1) > 1 ? " por ronda" : ""}` : "";
+const resumenPaquete = (p) => (p.resumen || `${p.max_personas > 1 ? `Hasta ${p.max_personas}` : "1 persona"} · ${p.duracion_min} min`) + textoCreditos(p);
 const salasLibres = (fecha, hora) => E.salas.filter((s) => !ocupada(fecha, hora, s.id));
 
 // =====================================================
@@ -885,13 +887,26 @@ function seleccionHTML(p, st) {
     return `<div class="exr sel-obj ${q ? "on" : ""} ${o.disponible ? "" : "agotado"}"><span class="t2"><i class="tam tam-${o.tamano}">${o.tamano}</i><span><b>${esc(o.nombre)}</b><small>${o.disponible ? `${costo} crédito${costo > 1 ? "s" : ""}${o.descripcion ? ` · ${esc(o.descripcion)}` : ""}` : "Agotado"}</small></span></span>
       <span class="mini"><button type="button" data-obj="${o.id}" data-d="-1" ${q <= 0 ? "disabled" : ""} aria-label="Quitar">−</button><b>${q}</b><button type="button" data-obj="${o.id}" data-d="1" ${puedeSumar(o, st.items, lim) ? "" : "disabled"} aria-label="Agregar">+</button></span></div>`;
   };
+  // Cada categoría es un menú desplegable (cerrado al inicio) para no ocupar tanta pantalla
   const grupos = CAT_OBJETOS.map(([k, t, i]) => {
     const lista = E.objetos.filter((o) => (o.categoria || "otros") === k);
-    return lista.length ? `<div class="sel-cat"><div class="sel-cat-t">${ic(i)}${t}</div>${lista.map(fila).join("")}</div>` : "";
+    if (!lista.length) return "";
+    const n = lista.reduce((a, o) => a + (st.items[o.id] || 0), 0);
+    const cr = lista.reduce((a, o) => a + (st.items[o.id] || 0) * costoTamano(o.tamano), 0);
+    return `<details class="sel-cat" data-cat="${k}" ${catAbiertas.has(k) ? "open" : ""}>
+      <summary class="sel-cat-t">${ic(i)}<span class="sc-n">${t}</span>${n ? `<span class="sc-cuenta">${n} obj · ${cr} cr</span>` : `<span class="sc-total">${lista.length}</span>`}<span class="sc-flecha">${ic("flecha")}</span></summary>
+      <div class="sel-cat-lista">${lista.map(fila).join("")}</div></details>`;
   }).join("");
   return seg + barra + leyenda + grupos
     + (err ? `<p class="msg mal sel-err">${esc(err)}</p>` : quedan > 0 && c.obj ? `<p class="muted chico">Los créditos que no uses no se reembolsan.</p>` : "");
 }
+// Qué categorías dejó abiertas la persona (se conservan al volver a pintar)
+const catAbiertas = new Set();
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d.matches?.("details[data-cat]")) return;
+  if (d.open) catAbiertas.add(d.dataset.cat); else catAbiertas.delete(d.dataset.cat);
+}, true);
 // Un toque dentro de la sección. Devuelve true si cambió algo.
 function tocarSeleccion(t, st, p) {
   if (t.dataset.selModo) { st.krsh = t.dataset.selModo === "krsh"; return true; }

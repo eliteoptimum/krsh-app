@@ -1333,6 +1333,9 @@ document.addEventListener("click", async (e) => {
 
 // ---------- Sección Objetos ----------
 let otab = "preparar", prepDia = iso(), prepDatos = null;
+// Categorías del catálogo abiertas (se conservan al guardar)
+const oAbiertas = new Set();
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("details[data-ocat]")) d.open ? oAbiertas.add(d.dataset.ocat) : oAbiertas.delete(d.dataset.ocat); }, true);
 async function cargarObjetosAdmin() {
   const [o, t] = await Promise.all([
     sb.from("objetos_catalogo").select("*").order("orden").order("id"),
@@ -1376,10 +1379,11 @@ async function pintarObjetos() {
       </div>
       <label class="o-desc">Nota (opcional)<input class="m-inp" data-k="descripcion" value="${esc(o?.descripcion || "")}" maxlength="120" placeholder="Ej. Sujeto a disponibilidad"></label>
       <div class="o-acc">${o ? `<label class="m-sw"><input type="checkbox" data-k="disponible" ${o.disponible ? "checked" : ""}><span>Hay en existencia</span></label>` : ""}<button type="button" class="cta" data-guardar-obj>${o ? "Guardar" : "Agregar objeto"}</button></div>
+      ${o ? `<button type="button" class="o-borrar" data-borrar-obj>${ic("x-circulo")}Eliminar objeto</button>` : ""}
     </div>`;
-    c.innerHTML = `<p class="muted m-nota">Lo que el cliente puede elegir al reservar. Si se acaba algo, apaga "Hay en existencia" y la app lo muestra como agotado. "Visible" lo quita por completo.</p>`
-      + CAT_OBJ.map(([k, n, i]) => { const l = E.objetos.filter((o) => o.categoria === k); return l.length ? `<div class="h-lbl"><span>${n}</span><span>${l.length}</span></div>` + l.map(card).join("") : ""; }).join("")
-      + `<div class="h-lbl"><span>Agregar objeto</span></div>` + card(null);
+    c.innerHTML = `<p class="muted m-nota">Lo que el cliente puede elegir al reservar. Si se acaba algo, apaga "Hay en existencia" y la app lo muestra como agotado. "Visible" lo oculta sin borrarlo (útil si regresa después). "Eliminar" lo borra del catálogo; las reservas que ya lo tienen conservan su nombre.</p>`
+      + `<details class="o-cat o-nuevo" ${oAbiertas.has("nuevo") ? "open" : ""} data-ocat="nuevo"><summary>${ic("mas")}<b>Agregar objeto</b></summary>${card(null)}</details>`
+      + CAT_OBJ.map(([k, n, i]) => { const l = E.objetos.filter((o) => o.categoria === k); return l.length ? `<details class="o-cat" data-ocat="${k}" ${oAbiertas.has(k) ? "open" : ""}><summary>${ic(i)}<b>${n}</b><span>${l.length}</span></summary>${l.map(card).join("")}</details>` : ""; }).join("");
     return;
   }
   // Créditos: tamaños y paquetes
@@ -1410,6 +1414,17 @@ document.addEventListener("click", async (e) => {
     go.disabled = false;
     if (error) return toast(errorEnEspanol(error), "mal");
     toast(id === "nuevo" ? "Objeto agregado" : "Objeto guardado", "bien");
+    await cargarObjetosAdmin(); pintarObjetos();
+    return;
+  }
+  // Eliminar: primer toque pide confirmar, el segundo borra. Las reservas que ya lo tienen conservan su nombre.
+  const bo = t.closest("[data-borrar-obj]");
+  if (bo) {
+    if (!bo.classList.contains("seguro")) { bo.classList.add("seguro"); bo.innerHTML = `${ic("alerta")}¿Seguro? Toca otra vez para eliminar`; setTimeout(() => { if (bo.isConnected) { bo.classList.remove("seguro"); bo.innerHTML = `${ic("x-circulo")}Eliminar objeto`; } }, 4000); return; }
+    bo.disabled = true;
+    const { error } = await sb.from("objetos_catalogo").delete().eq("id", Number(bo.closest("[data-obj]").dataset.obj));
+    if (error) { bo.disabled = false; return toast(errorEnEspanol(error), "mal"); }
+    toast("Objeto eliminado", "bien");
     await cargarObjetosAdmin(); pintarObjetos();
     return;
   }

@@ -6,10 +6,11 @@
 - Paso nuevo en Reservar, después del paquete: **"Elige qué romper"**.
   - Dos modos: **Yo elijo** o **Que KRSH elija**.
   - Barra de créditos con el gradiente de marca: créditos usados, objetos y piezas L.
-  - Catálogo por categoría (Vidrio, Cerámica, Electrónicos, Pantallas, Muebles, Otros). Cada objeto muestra su tamaño S, M o L y su costo.
+  - Catálogo en menús desplegables por categoría (Vidrio, Cerámica, Electrónicos, Pantallas, Muebles, Otros), cerrados al inicio. Cada categoría muestra cuántos objetos y créditos lleva el cliente, y cada objeto muestra su tamaño S, M o L y su costo.
   - El botón + se bloquea solo al llegar al límite de créditos, al tope de objetos o a la pieza L. Los objetos agotados aparecen como "Agotado".
   - Si el cliente no elige nada, la reserva queda como "KRSH elige".
 - En **Mis reservas** y en el boleto aparece "Qué vas a romper", con el botón **Cambiar selección** hasta 2 horas antes.
+- Cada paquete dice cuántos créditos incluye en su línea de resumen, en la página, en Inicio y en Reservar. Ejemplos: "1 persona · 15 min · 8–10 objetos · 13 créditos" y, en cumpleaños, "50 créditos por ronda".
 - El texto "Presupuesto: N créditos" de cada paquete, en la página y en la app, ahora sale de la columna de créditos. Si cambia los créditos, el texto se actualiza solo.
 - Traducción al inglés de todo lo nuevo.
 
@@ -18,7 +19,7 @@
 - La tarjeta de la reserva muestra la etiqueta "N objetos".
 - Sección nueva **Objetos**:
   - **Preparar:** total de objetos por día, por tamaño y por objeto, más la lista de reservas "KRSH elige".
-  - **Catálogo:** agregar, editar y ocultar objetos, y marcar "Hay en existencia".
+  - **Catálogo** (en menús desplegables por categoría): agregar, modificar y eliminar objetos; también ocultarlos sin borrarlos o marcar "Hay en existencia". Para eliminar se pide confirmación y las reservas que ya lo tienen conservan su nombre.
   - **Créditos:** costo de cada tamaño, máximo de piezas L por ronda, y créditos y tope de objetos de cada paquete.
 
 **Supabase (SQL v2.2.0)**

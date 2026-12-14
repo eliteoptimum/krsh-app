@@ -495,3 +495,16 @@ a.cta { text-decoration: none; }
 #prep-lista .lista-mini div { gap: 10px; font-size: 15px; }
 .sel-fila .rg-st { gap: 12px; grid-column: auto; }
 #prep-lista .stats { margin-bottom: 12px; }
+.o-borrar { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--suave); padding: 4px 0; }
+.o-borrar svg { width: 16px; height: 16px; }
+.o-borrar.seguro { color: #ff2e3a; }
+.o-cat { margin-bottom: 8px; border-radius: 16px; border: 1px solid var(--borde); background: var(--gris, #17171a); }
+.o-cat > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
+.o-cat > summary::-webkit-details-marker { display: none; }
+.o-cat > summary svg { width: 20px; height: 20px; color: var(--amarillo); }
+.o-cat > summary b { flex: 1; font-size: 15px; }
+.o-cat > summary span { color: var(--suave); font-size: 13px; font-weight: 700; }
+.o-cat[open] { padding: 0 10px 2px; }
+.o-cat[open] > summary { padding: 14px 6px; }
+.o-cat .m-card { background: var(--negro, #0b0b0c); }
+.o-nuevo { border-style: dashed; }
